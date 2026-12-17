@@ -554,7 +554,19 @@
         h1 { font-size: 1.85rem; }
         .timer-value { font-size: 3rem; }
         .row2 { gap: 12px; }
-        input[type="date"] { padding-left: 10px; padding-right: 6px; }
+        /* iPhone Safari の日付欄は最小幅が大きく、横並びだと隣の欄に重なるため、
+           スマホ幅では日付と筋トレの場所を縦に並べる */
+        .row-date-place { grid-template-columns: minmax(0, 1fr); gap: 0; }
+        input[type="date"] {
+          -webkit-appearance: none;
+          appearance: none;
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          padding-left: 15px;
+          padding-right: 15px;
+        }
+        input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
         .day-head { padding: 15px 16px; }
         .day-body { padding: 2px 16px 16px; }
       }
@@ -588,7 +600,7 @@
       </section>
 
       <section class="card" aria-label="セットの記録">
-        <div class="row2">
+        <div class="row2 row-date-place">
           <div class="field">
             <label for="recordDate">日付</label>
             <input type="date" id="recordDate" />
