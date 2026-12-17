@@ -55,7 +55,7 @@
         margin: -12px 0 20px;
       }
       .private-warning.show { display: block; }
-      .backup-reminder {
+      .backup-reminder, .home-hint {
         display: none;
         text-align: center;
         color: var(--muted);
@@ -63,8 +63,8 @@
         line-height: 1.5;
         margin: -12px 0 20px;
       }
-      .backup-reminder.show { display: block; }
-      .backup-reminder button {
+      .backup-reminder.show, .home-hint.show { display: block; }
+      .backup-reminder button, .home-hint button {
         background: none;
         border: none;
         color: var(--green);
@@ -440,6 +440,7 @@
       <h1>Workout</h1>
       <p class="private-warning" id="privateWarning" role="alert">注意：このタブを閉じると記録が消えます。通常のタブで開くか、記録を書き出しておいてください。</p>
       <p class="backup-reminder" id="backupReminder" role="status"><span id="backupReminderText"></span><button type="button" id="backupReminderBtn">バックアップへ</button></p>
+      <p class="home-hint" id="homeHint" role="status">ホーム画面に追加するとアプリのように使えます。iPhoneは共有ボタンから「ホーム画面に追加」、Androidはメニューから「ホーム画面に追加」を選んでください。 <button type="button" id="homeHintClose">閉じる</button></p>
 
       <section class="card timer-card" id="timerCard" aria-label="タイマー">
         <div class="timer-label">タイマー</div>
@@ -551,6 +552,7 @@
         var RECORDS_KEY = "workout-records-v1";
         var SETTINGS_KEY = "workout-settings-v1";
         var LAST_EXPORT_KEY = "workout-last-export-v1";
+        var HOME_HINT_KEY = "workout-home-hint-dismissed-v1";
         var BACKUP_REMIND_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 
         var PRESETS = {
@@ -575,6 +577,8 @@
           backupReminder: document.getElementById("backupReminder"),
           backupReminderText: document.getElementById("backupReminderText"),
           backupReminderBtn: document.getElementById("backupReminderBtn"),
+          homeHint: document.getElementById("homeHint"),
+          homeHintClose: document.getElementById("homeHintClose"),
           backupCard: document.getElementById("backupCard"),
           prevDate: document.getElementById("prevDate"),
           prevBody: document.getElementById("prevBody"),
@@ -646,6 +650,27 @@
             }).catch(function () { /* 判定できない場合は警告しない */ });
           }
         }
+
+        // ホーム画面への追加案内は、初めて開いたときに一度だけ小さく出す。
+        // 閉じたら二度と出さず、すでにホーム画面から開いている場合も出さない。
+        function isStandalone() {
+          if (window.navigator && window.navigator.standalone === true) return true;
+          return !!(window.matchMedia &&
+            window.matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)").matches);
+        }
+        function renderHomeHint() {
+          if (isStandalone() || load(HOME_HINT_KEY, false)) {
+            els.homeHint.classList.remove("show");
+            return;
+          }
+          els.homeHint.classList.add("show");
+        }
+        els.homeHintClose.addEventListener("click", function () {
+          try {
+            localStorage.setItem(HOME_HINT_KEY, JSON.stringify(true));
+          } catch (e) { /* 保存できない場合も、この画面では閉じる */ }
+          els.homeHint.classList.remove("show");
+        });
 
         var records = load(RECORDS_KEY, []);
         if (!Array.isArray(records)) records = [];
@@ -1736,6 +1761,7 @@
           }
         }
         checkPrivateTab();
+        renderHomeHint();
         renderTimer();
         renderAll();
       })();
