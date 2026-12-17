@@ -152,6 +152,20 @@
         outline: none;
       }
       input::placeholder { color: #777; }
+      .bw-display {
+        width: 100%;
+        background: var(--field);
+        border: 1px solid #3a3a3a;
+        border-radius: 9px;
+        color: var(--green);
+        padding: 13px 15px;
+        min-height: 52px;
+        font-size: 1.05rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+      }
+      .toggle-btn[aria-pressed="true"] { background: var(--green); color: #062b18; }
       input:focus, select:focus { border-color: var(--green-dark); }
       select {
         appearance: none;
@@ -361,11 +375,15 @@
 
         <div class="row2">
           <div class="field">
-            <label for="weight">重量 (kg)</label>
+            <div class="exercise-head">
+              <label class="field-label" for="weight" id="weightLabel">重量 (kg)</label>
+              <button type="button" class="toggle-btn" id="bodyweightToggle" aria-pressed="false">自重にする</button>
+            </div>
             <input type="number" id="weight" placeholder="60" min="0" step="0.5" inputmode="decimal" />
+            <div class="bw-display" id="weightBodyweight" style="display:none" aria-label="重量は自重">自重</div>
           </div>
           <div class="field">
-            <label for="reps">回数 (Reps)</label>
+            <div class="exercise-head"><label class="field-label" for="reps">回数 (Reps)</label></div>
             <input type="number" id="reps" placeholder="10" min="1" step="1" inputmode="numeric" />
           </div>
         </div>
@@ -381,7 +399,7 @@
 
       <section class="card" aria-label="自己ベストと1RMの推移">
         <div class="card-head">
-          <span class="card-title">🏆 自己ベスト・1RMの推移</span>
+          <span class="card-title" id="chartTitle">🏆 自己ベスト・1RMの推移</span>
           <span class="card-sub" id="chartExercise"></span>
         </div>
         <div id="bestBody"></div>
@@ -427,6 +445,8 @@
           "その他": []
         };
         var PARTS = Object.keys(PRESETS);
+        // 自重が基本の種目（選ぶと重量欄が自動で「自重」になる。加重する場合は切り替え可能）
+        var BODYWEIGHT_PRESETS = ["腕立て伏せ", "懸垂", "ディップス", "クランチ", "レッグレイズ", "アブローラー"];
 
         var els = {
           timerValue: document.getElementById("timerValue"),
@@ -443,12 +463,16 @@
           exerciseToggle: document.getElementById("exerciseToggle"),
           todayStatus: document.getElementById("todayStatus"),
           weight: document.getElementById("weight"),
+          weightLabel: document.getElementById("weightLabel"),
+          weightBodyweight: document.getElementById("weightBodyweight"),
+          bodyweightToggle: document.getElementById("bodyweightToggle"),
           reps: document.getElementById("reps"),
           warmup: document.getElementById("warmup"),
           formError: document.getElementById("formError"),
           recordBtn: document.getElementById("recordBtn"),
           history: document.getElementById("history"),
           chartExercise: document.getElementById("chartExercise"),
+          chartTitle: document.getElementById("chartTitle"),
           bestBody: document.getElementById("bestBody"),
           chartBody: document.getElementById("chartBody"),
           chartNote: document.getElementById("chartNote"),
@@ -475,6 +499,7 @@
         if (!Array.isArray(records)) records = [];
         var settings = load(SETTINGS_KEY, {});
         var manualMode = false;
+        var bodyweightMode = false;
         var openDays = {}; // date -> true（展開中の日）
 
         /* ---------- 日付・数値 ---------- */
@@ -489,6 +514,8 @@
           return (r % 1 === 0) ? String(Math.round(r)) : String(r);
         }
         function oneRM(weight, reps) { return weight * (1 + reps / 30); }
+        // 自重セット（旧記録で重量0と入れたものも自重として扱う）
+        function isBodyweight(r) { return !!r.bodyweight || !(r.weight > 0); }
 
         /* ---------- タイマー ---------- */
         var timerStart = null;   // 開始時刻（ms）
@@ -537,7 +564,8 @@
             place: els.place.value,
             part: els.part.value,
             exercise: currentExercise(),
-            manual: manualMode
+            manual: manualMode,
+            bodyweight: bodyweightMode
           });
         }
 
@@ -579,6 +607,27 @@
           }
         }
 
+        function setBodyweightMode(on) {
+          bodyweightMode = on;
+          els.weight.style.display = on ? "none" : "";
+          els.weightBodyweight.style.display = on ? "" : "none";
+          els.weightLabel.textContent = on ? "重量" : "重量 (kg)";
+          els.bodyweightToggle.textContent = on ? "重量を入力" : "自重にする";
+          els.bodyweightToggle.setAttribute("aria-pressed", on ? "true" : "false");
+        }
+
+        // 種目に合わせて重量欄の初期状態を決める（前回の記録があればそれに合わせる）
+        function applyDefaultBodyweight() {
+          var exercise = currentExercise();
+          var past = records.filter(function (r) { return r.exercise === exercise; });
+          if (past.length) {
+            var latest = past.reduce(function (top, r) { return r.ts >= top.ts ? r : top; }, past[0]);
+            setBodyweightMode(isBodyweight(latest));
+          } else {
+            setBodyweightMode(BODYWEIGHT_PRESETS.indexOf(exercise) !== -1);
+          }
+        }
+
         /* ---------- セット表示 ---------- */
         function chipEl(record, mainIndex, deletable) {
           var chip = document.createElement("span");
@@ -588,11 +637,16 @@
           label.textContent = record.warmup ? "W-up" : "Set " + mainIndex;
           chip.appendChild(label);
           var body = document.createElement("span");
-          body.innerHTML = "<strong></strong> kg × <strong></strong> 回";
-          body.querySelectorAll("strong")[0].textContent = fmtNum(record.weight);
-          body.querySelectorAll("strong")[1].textContent = record.reps;
+          if (isBodyweight(record)) {
+            body.innerHTML = "<strong>自重</strong> × <strong></strong> 回";
+            body.querySelectorAll("strong")[1].textContent = record.reps;
+          } else {
+            body.innerHTML = "<strong></strong> kg × <strong></strong> 回";
+            body.querySelectorAll("strong")[0].textContent = fmtNum(record.weight);
+            body.querySelectorAll("strong")[1].textContent = record.reps;
+          }
           chip.appendChild(body);
-          if (!record.warmup && record.weight > 0) {
+          if (!record.warmup && !isBodyweight(record)) {
             var rm = document.createElement("span");
             rm.className = "rm";
             rm.textContent = "(1RM:" + fmtNum(oneRM(record.weight, record.reps)) + "kg)";
@@ -666,7 +720,7 @@
         /* ---------- 自己ベスト・1RM推移グラフ ---------- */
         function mainSetsFor(exercise) {
           return records.filter(function (r) {
-            return r.exercise === exercise && !r.warmup && r.weight > 0;
+            return r.exercise === exercise && !r.warmup;
           });
         }
 
@@ -683,66 +737,98 @@
           els.chartNote.textContent = "";
 
           var sets = exercise ? mainSetsFor(exercise) : [];
+          var weightedSets = sets.filter(function (r) { return !isBodyweight(r); });
+          var bodyweightSets = sets.filter(function (r) { return isBodyweight(r); });
+          var useRepsChart = !weightedSets.length && bodyweightSets.length > 0;
+          els.chartTitle.textContent = useRepsChart
+            ? "🏆 自己ベスト・最大回数の推移"
+            : "🏆 自己ベスト・1RMの推移";
+
           if (!sets.length) {
             var note = document.createElement("p");
             note.className = "empty-note";
             note.textContent = exercise
               ? "「" + exercise + "」のメインセットの記録がまだありません。記録すると自己ベストと推移が表示されます。"
-              : "種目を選ぶと、自己ベストと1RMの推移がここに表示されます。";
+              : "種目を選ぶと、自己ベストと推移がここに表示されます。";
             els.bestBody.appendChild(note);
             return;
           }
 
-          var best = sets.reduce(function (top, r) {
-            return oneRM(r.weight, r.reps) > oneRM(top.weight, top.reps) ? r : top;
-          }, sets[0]);
+          function addBestLine(labelText, valueText, detailText) {
+            var line = document.createElement("div");
+            line.className = "best-line";
+            var label = document.createElement("span");
+            label.className = "best-label";
+            label.textContent = labelText;
+            var value = document.createElement("span");
+            value.className = "best-value";
+            value.textContent = valueText;
+            var detail = document.createElement("span");
+            detail.className = "best-detail";
+            detail.textContent = detailText;
+            line.appendChild(label);
+            line.appendChild(value);
+            line.appendChild(detail);
+            els.bestBody.appendChild(line);
+          }
 
-          var line = document.createElement("div");
-          line.className = "best-line";
-          var label = document.createElement("span");
-          label.className = "best-label";
-          label.textContent = "自己ベスト（推定1RM）";
-          var value = document.createElement("span");
-          value.className = "best-value";
-          value.textContent = fmtNum(oneRM(best.weight, best.reps)) + " kg";
-          var detail = document.createElement("span");
-          detail.className = "best-detail";
-          detail.textContent = formatDate(best.date) + "・" + fmtNum(best.weight) + " kg × " + best.reps + " 回";
-          line.appendChild(label);
-          line.appendChild(value);
-          line.appendChild(detail);
-          els.bestBody.appendChild(line);
+          if (weightedSets.length) {
+            var best = weightedSets.reduce(function (top, r) {
+              return oneRM(r.weight, r.reps) > oneRM(top.weight, top.reps) ? r : top;
+            }, weightedSets[0]);
+            addBestLine(
+              "自己ベスト（推定1RM）",
+              fmtNum(oneRM(best.weight, best.reps)) + " kg",
+              formatDate(best.date) + "・" + fmtNum(best.weight) + " kg × " + best.reps + " 回"
+            );
+          }
+          if (bodyweightSets.length) {
+            var bestBw = bodyweightSets.reduce(function (top, r) {
+              return r.reps >= top.reps ? r : top;
+            }, bodyweightSets[0]);
+            addBestLine(
+              weightedSets.length ? "自己ベスト（自重・最大回数）" : "自己ベスト（最大回数）",
+              bestBw.reps + " 回",
+              formatDate(bestBw.date) + "・自重 × " + bestBw.reps + " 回"
+            );
+          }
 
-          // 日ごとの最大1RM
+          // 日ごとの最大値（重量種目は推定1RM、自重種目は最大回数）
+          var chartSets = useRepsChart ? bodyweightSets : weightedSets;
+          function metric(r) { return useRepsChart ? r.reps : oneRM(r.weight, r.reps); }
           var byDate = {};
-          sets.forEach(function (r) {
-            var rm = oneRM(r.weight, r.reps);
-            if (!byDate[r.date] || rm > byDate[r.date]) byDate[r.date] = rm;
+          chartSets.forEach(function (r) {
+            var v = metric(r);
+            if (!byDate[r.date] || v > byDate[r.date]) byDate[r.date] = v;
           });
           var points = Object.keys(byDate).sort().map(function (date) {
-            return { date: date, rm: byDate[date], time: new Date(date + "T00:00:00").getTime() };
+            return { date: date, value: byDate[date], time: new Date(date + "T00:00:00").getTime() };
           });
+          var unitLabel = useRepsChart ? "回" : "kg";
+          function fmtValue(v) { return useRepsChart ? String(Math.round(v)) : fmtNum(v); }
 
           var W = 640, H = 280;
           var mL = 54, mR = 18, mT = 16, mB = 38;
           var plotW = W - mL - mR, plotH = H - mT - mB;
-          var rms = points.map(function (p) { return p.rm; });
-          var yMax = Math.max.apply(null, rms);
-          var yMin = Math.min.apply(null, rms);
-          var padY = Math.max(2.5, (yMax - yMin) * 0.2);
+          var values = points.map(function (pt) { return pt.value; });
+          var yMax = Math.max.apply(null, values);
+          var yMin = Math.min.apply(null, values);
+          var padY = useRepsChart
+            ? Math.max(1, (yMax - yMin) * 0.2)
+            : Math.max(2.5, (yMax - yMin) * 0.2);
           yMax += padY;
           yMin = Math.max(0, yMin - padY);
           var tMin = points[0].time;
           var tMax = points[points.length - 1].time;
-          function x(p) {
-            return tMax === tMin ? mL + plotW / 2 : mL + (p.time - tMin) / (tMax - tMin) * plotW;
+          function x(pt) {
+            return tMax === tMin ? mL + plotW / 2 : mL + (pt.time - tMin) / (tMax - tMin) * plotW;
           }
-          function y(rm) { return mT + (yMax - rm) / (yMax - yMin) * plotH; }
+          function y(v) { return mT + (yMax - v) / (yMax - yMin) * plotH; }
 
           var svg = svgEl("svg", {
             viewBox: "0 0 " + W + " " + H,
             role: "img",
-            "aria-label": exercise + "の推定1RMの推移グラフ"
+            "aria-label": exercise + (useRepsChart ? "の最大回数の推移グラフ" : "の推定1RMの推移グラフ")
           });
 
           // 横グリッドとy軸ラベル（4本）
@@ -757,31 +843,31 @@
               x: mL - 8, y: ty + 4, "text-anchor": "end",
               fill: "#8a8a8a", "font-size": 13
             });
-            t.textContent = fmtNum(tick);
+            t.textContent = fmtValue(tick);
             svg.appendChild(t);
           }
           var unit = svgEl("text", {
             x: mL - 8, y: mT - 4, "text-anchor": "end",
             fill: "#8a8a8a", "font-size": 12
           });
-          unit.textContent = "kg";
+          unit.textContent = unitLabel;
           svg.appendChild(unit);
 
           if (points.length >= 2) {
             var poly = svgEl("polyline", {
-              points: points.map(function (p) { return x(p) + "," + y(p.rm); }).join(" "),
+              points: points.map(function (pt) { return x(pt) + "," + y(pt.value); }).join(" "),
               fill: "none", stroke: "#00e676", "stroke-width": 2.5,
               "stroke-linejoin": "round", "stroke-linecap": "round"
             });
             svg.appendChild(poly);
           }
-          points.forEach(function (p) {
+          points.forEach(function (pt) {
             var c = svgEl("circle", {
-              cx: x(p), cy: y(p.rm), r: 4.5,
+              cx: x(pt), cy: y(pt.value), r: 4.5,
               fill: "#111111", stroke: "#00e676", "stroke-width": 2.5
             });
             var title = svgEl("title", {});
-            title.textContent = formatDate(p.date) + "：" + fmtNum(p.rm) + " kg";
+            title.textContent = formatDate(pt.date) + "：" + fmtValue(pt.value) + " " + unitLabel;
             c.appendChild(title);
             svg.appendChild(c);
           });
@@ -791,24 +877,28 @@
             : points.length === 2 ? [0, 1]
             : [0, Math.floor((points.length - 1) / 2), points.length - 1];
           labelIdx.forEach(function (idx, pos) {
-            var p = points[idx];
+            var pt = points[idx];
             var anchor = points.length === 1 ? "middle"
               : pos === 0 ? "start"
               : pos === labelIdx.length - 1 ? "end" : "middle";
             var t = svgEl("text", {
-              x: x(p), y: H - 12, "text-anchor": anchor,
+              x: x(pt), y: H - 12, "text-anchor": anchor,
               fill: "#8a8a8a", "font-size": 13
             });
-            t.textContent = p.date.slice(2).replace(/-/g, "/");
+            t.textContent = pt.date.slice(2).replace(/-/g, "/");
             svg.appendChild(t);
           });
 
           els.chartBody.appendChild(svg);
           var latest = points[points.length - 1];
+          var metricName = useRepsChart ? "最大回数" : "最大推定1RM";
           els.chartNote.textContent = points.length === 1
-            ? "各日のメインセットの最大推定1RMを表示しています。別の日にも記録すると推移の線が引かれます。"
-            : "各日のメインセットの最大推定1RM（" + points.length + "日分）。最新は" +
-              formatDate(latest.date) + "の" + fmtNum(latest.rm) + " kgです。";
+            ? "各日のメインセットの" + metricName + "を表示しています。別の日にも記録すると推移の線が引かれます。"
+            : "各日のメインセットの" + metricName + "（" + points.length + "日分）。最新は" +
+              formatDate(latest.date) + "の" + fmtValue(latest.value) + " " + unitLabel + "です。";
+          if (weightedSets.length && bodyweightSets.length) {
+            els.chartNote.textContent += "自重セットは1RMの対象に含めていません。";
+          }
         }
 
         /* ---------- バックアップ（書き出し・読み込み） ---------- */
@@ -855,11 +945,12 @@
           var part = typeof raw.part === "string" && raw.part ? raw.part.slice(0, 50) : "その他";
           var place = typeof raw.place === "string" ? raw.place.slice(0, 100) : "";
           var warmup = !!raw.warmup;
+          var bodyweight = !!raw.bodyweight || weight === 0;
           var id = typeof raw.id === "string" && raw.id ? raw.id
-            : "imported-" + [date, ts, part, exercise, weight, reps, warmup ? 1 : 0].join("-");
+            : "imported-" + [date, ts, part, exercise, weight, reps, warmup ? 1 : 0, bodyweight ? 1 : 0].join("-");
           return {
             id: id, date: date, ts: ts, place: place, part: part,
-            exercise: exercise, weight: weight, reps: reps, warmup: warmup
+            exercise: exercise, weight: weight, reps: reps, warmup: warmup, bodyweight: bodyweight
           };
         }
 
@@ -897,6 +988,8 @@
               records.sort(function (a, b) { return a.ts - b.ts; });
               save(RECORDS_KEY, records);
               fillExerciseOptions(currentExercise());
+              applyDefaultBodyweight();
+              saveSettings();
               renderAll();
             }
             showBackupStatus(
@@ -929,6 +1022,9 @@
           Object.keys(byDate).sort().reverse().forEach(function (date) {
             var dayRecords = byDate[date].slice().sort(function (a, b) { return a.ts - b.ts; });
             var total = dayRecords.reduce(function (sum, r) { return sum + r.weight * r.reps; }, 0);
+            var bwReps = dayRecords.reduce(function (sum, r) {
+              return sum + (isBodyweight(r) ? r.reps : 0);
+            }, 0);
 
             var day = document.createElement("div");
             day.className = "day" + (openDays[date] ? " open" : "");
@@ -943,7 +1039,9 @@
             dateSpan.appendChild(document.createTextNode(formatDate(date)));
             var totalSpan = document.createElement("span");
             totalSpan.className = "day-total";
-            totalSpan.textContent = "日計: " + fmtNum(total) + " kg";
+            totalSpan.textContent = total > 0
+              ? "日計: " + fmtNum(total) + " kg" + (bwReps ? "＋自重" + bwReps + "回" : "")
+              : "日計: 自重" + bwReps + "回";
             head.appendChild(dateSpan);
             head.appendChild(totalSpan);
             head.addEventListener("click", function () {
@@ -1021,10 +1119,14 @@
 
         els.recordBtn.addEventListener("click", function () {
           var exercise = currentExercise();
-          var weight = parseFloat(els.weight.value);
+          var weight = bodyweightMode ? 0 : parseFloat(els.weight.value);
           var reps = parseInt(els.reps.value, 10);
           if (!exercise) { showError("種目名を入力してください。"); els.exerciseInput.focus(); return; }
-          if (isNaN(weight) || weight < 0) { showError("重量を入力してください（自重の場合は0）。"); els.weight.focus(); return; }
+          if (!bodyweightMode && (isNaN(weight) || weight <= 0)) {
+            showError("重量を入力してください（自重の種目は「自重にする」を押してください）。");
+            els.weight.focus();
+            return;
+          }
           if (isNaN(reps) || reps < 1) { showError("回数を入力してください。"); els.reps.focus(); return; }
           clearError();
 
@@ -1037,14 +1139,21 @@
             exercise: exercise,
             weight: weight,
             reps: reps,
-            warmup: els.warmup.checked
+            warmup: els.warmup.checked,
+            bodyweight: bodyweightMode
           };
           var prevSets = mainSetsFor(exercise);
-          var prevBest = prevSets.length
-            ? Math.max.apply(null, prevSets.map(function (r) { return oneRM(r.weight, r.reps); }))
+          var prevWeighted = prevSets.filter(function (r) { return !isBodyweight(r); });
+          var prevBodyweight = prevSets.filter(function (r) { return isBodyweight(r); });
+          var prevBest = prevWeighted.length
+            ? Math.max.apply(null, prevWeighted.map(function (r) { return oneRM(r.weight, r.reps); }))
             : null;
-          var isNewBest = !record.warmup && record.weight > 0 && prevBest !== null &&
-            oneRM(record.weight, record.reps) > prevBest;
+          var prevBestReps = prevBodyweight.length
+            ? Math.max.apply(null, prevBodyweight.map(function (r) { return r.reps; }))
+            : null;
+          var isNewBest = !record.warmup && (record.bodyweight
+            ? prevBestReps !== null && record.reps > prevBestReps
+            : prevBest !== null && oneRM(record.weight, record.reps) > prevBest);
 
           records.push(record);
           save(RECORDS_KEY, records);
@@ -1059,19 +1168,30 @@
           startTimer();
           els.timerCard.scrollIntoView({ behavior: "smooth", block: "start" });
           showToast(isNewBest
-            ? "自己ベスト更新！推定1RM " + fmtNum(oneRM(record.weight, record.reps)) + " kg。レスト開始！"
+            ? (record.bodyweight
+                ? "自己ベスト更新！自重 " + record.reps + "回。レスト開始！"
+                : "自己ベスト更新！推定1RM " + fmtNum(oneRM(record.weight, record.reps)) + " kg。レスト開始！")
             : (wasWarmup ? "W-up" : "セット") + "を記録しました。レスト開始！");
         });
 
         /* ---------- 入力の変化 ---------- */
+        els.bodyweightToggle.addEventListener("click", function () {
+          setBodyweightMode(!bodyweightMode);
+          clearError();
+          saveSettings();
+          if (!bodyweightMode) { els.weight.focus(); els.weight.select(); }
+          else { els.reps.focus(); }
+        });
         els.part.addEventListener("change", function () {
           setManualMode(false);
           els.exerciseInput.value = "";
           fillExerciseOptions();
+          applyDefaultBodyweight();
           saveSettings();
           renderPrevAndToday();
         });
         els.exerciseSelect.addEventListener("change", function () {
+          applyDefaultBodyweight();
           saveSettings();
           renderPrevAndToday();
         });
@@ -1088,6 +1208,7 @@
               showToast("「" + typed + "」はリストにないので手入力のままにしました");
               return;
             }
+            applyDefaultBodyweight();
           } else {
             setManualMode(true);
             els.exerciseInput.focus();
@@ -1110,6 +1231,11 @@
         if (settings.manual && settings.exercise) {
           els.exerciseInput.value = settings.exercise;
           setManualMode(true);
+        }
+        if (typeof settings.bodyweight === "boolean") {
+          setBodyweightMode(settings.bodyweight);
+        } else {
+          applyDefaultBodyweight();
         }
         renderTimer();
         renderAll();
