@@ -159,6 +159,45 @@
       .backup-status { color: var(--green); font-size: .93rem; font-weight: 700; margin: 14px 0 0; display: none; }
       .backup-status.show { display: block; }
       .backup-status.error { color: var(--danger); }
+      /* ---------- help (使い方) ---------- */
+      .help { padding: 0; }
+      .help summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 20px 24px;
+        min-height: 58px;
+        cursor: pointer;
+        list-style: none;
+        color: var(--green);
+        font-weight: 800;
+        font-size: 1.02rem;
+      }
+      .help summary::-webkit-details-marker { display: none; }
+      .help summary::after {
+        content: "開く";
+        color: var(--muted);
+        font-weight: 400;
+        font-size: .85rem;
+        white-space: nowrap;
+      }
+      .help[open] summary::after { content: "閉じる"; }
+      .help-body { padding: 2px 24px 22px; }
+      .help-body dl { margin: 0; }
+      .help-body dt {
+        font-weight: 800;
+        font-size: .98rem;
+        line-height: 1.5;
+        margin: 18px 0 6px;
+      }
+      .help-body dt:first-child { margin-top: 4px; }
+      .help-body dd {
+        margin: 0;
+        color: var(--muted);
+        font-size: .93rem;
+        line-height: 1.7;
+      }
       /* ---------- form ---------- */
       .field { margin-bottom: 18px; }
       .field > label, .field-label {
@@ -423,6 +462,9 @@
       @media (max-width: 520px) {
         .wrap { padding: 22px 14px 48px; }
         .card { padding: 18px 16px; }
+        .help { padding: 0; }
+        .help summary { padding: 18px 16px; }
+        .help-body { padding: 2px 16px 18px; }
         .timer-card { padding: 18px 16px 20px; }
         h1 { font-size: 1.85rem; }
         .timer-value { font-size: 3rem; }
@@ -541,6 +583,31 @@
         <input type="file" id="importFile" accept=".json,application/json" hidden />
         <p class="backup-status" id="backupStatus" role="status"></p>
       </section>
+
+      <details class="card help">
+        <summary>使い方</summary>
+        <div class="help-body">
+          <dl>
+            <dt>記録はどこに保存されますか？</dt>
+            <dd>この端末のブラウザの中に保存されます。アカウント登録は不要で、記録が外に送られることはありません。ただし、端末やブラウザが変わると記録は引き継がれません。また、ブラウザのデータを消すと記録も消えるため、ときどきバックアップしておくのがおすすめです。</dd>
+
+            <dt>プライベートタブで開くとどうなりますか？</dt>
+            <dd>プライベートタブ（シークレットモード）では、タブを閉じた時点で記録が消えてしまいます。いつものタブで開くか、下の方法でホーム画面に追加してから使ってください。消える可能性があるときは、画面の上に注意が表示されます。</dd>
+
+            <dt>自重の種目はどう記録しますか？</dt>
+            <dd>腕立て伏せや懸垂などを選ぶと、重量欄が自動で「自重」になるので、回数だけ入れて記録してください。それ以外の種目でも、重量欄の横の「自重にする」を押せば切り替えられます。ベルトなどで加重したときは「重量を入力」を押して、重量を入れてください。自重の記録は1RMの対象にはならず、自己ベストと推移は最大回数で表示されます。</dd>
+
+            <dt>バックアップはどうやりますか？</dt>
+            <dd>このページの下にある「記録のバックアップ」から「記録を書き出す」を押すと、記録のコピーがファイルとして保存されます。月に1回くらいが目安で、30日以上たつと画面の上に知らせが出ます。スマホの買い替えや別の端末へ移すときは、「記録を読み込む」からそのファイルを選んでください。今の記録に追加され、同じ記録が重複することはありません。</dd>
+
+            <dt>ホーム画面に追加するにはどうしますか？</dt>
+            <dd>iPhoneはSafariの共有ボタンから「ホーム画面に追加」、AndroidはChromeのメニューから「ホーム画面に追加」または「アプリをインストール」を選んでください。アイコンをタップするだけで開けるようになります。なお、ブラウザで開いた場合とホーム画面から開いた場合で記録が分かれてしまうことがあるため、記録を始める前に追加しておくのがおすすめです。すでに記録がある場合は、先に書き出して、ホーム画面から開いたあとに読み込んでください。</dd>
+
+            <dt>記録を直したいときや、過去の日付に入れたいときは？</dt>
+            <dd>「過去の記録」のセットをタップすると、重量・回数・日付などをその場で直せます。入れ忘れた分は、記録画面の日付を過去の日付に変えてから記録してください。</dd>
+          </dl>
+        </div>
+      </details>
     </main>
 
     <div class="toast" id="toast" role="status"></div>
