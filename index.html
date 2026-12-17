@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>筋トレアプリ</title>
+    <style>
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #111111;
+        --card: #1e1e1e;
+        --field: #2a2a2a;
+        --chip: #2b2b2b;
+        --border: #333333;
+        --text: #f5f5f5;
+        --muted: #b8b8b8;
+        --faint: #8a8a8a;
+        --green: #00e676;
+        --green-dark: #00c853;
+        --orange: #ffb74d;
+        --danger: #ff8a80;
+      }
+      html { background: var(--bg); }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN",
+          "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, input { font: inherit; }
+      button { cursor: pointer; }
+      .wrap {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 28px 18px 56px;
+      }
+      h1 {
+        margin: 0 0 26px;
+        text-align: center;
+        font-size: 2.1rem;
+        font-weight: 800;
+        letter-spacing: .01em;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid #262626;
+        border-radius: 14px;
+        padding: 22px 24px;
+        margin-bottom: 22px;
+      }
+      /* ---------- timer ---------- */
+      .timer-card { text-align: center; padding: 20px 24px 24px; }
+      .timer-label { color: var(--muted); font-size: .95rem; margin-bottom: 2px; }
+      .timer-value {
+        color: var(--green);
+        font-size: 3.4rem;
+        font-weight: 700;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: .02em;
+      }
+      .timer-buttons { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
+      .btn-sub {
+        background: #333333;
+        color: var(--text);
+        border: none;
+        border-radius: 8px;
+        padding: 10px 26px;
+        min-height: 44px;
+        font-weight: 700;
+        font-size: .95rem;
+      }
+      .btn-sub:hover { background: #3d3d3d; }
+      .btn-sub:active { background: #2a2a2a; }
+      /* ---------- previous record ---------- */
+      .prev-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 14px;
+      }
+      .prev-title { color: var(--green); font-weight: 800; font-size: 1.02rem; }
+      .prev-date { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+      .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+      .chip {
+        background: var(--chip);
+        border-left: 3px solid var(--green);
+        border-radius: 8px;
+        padding: 9px 14px;
+        font-size: .95rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .chip.warmup { border-left-color: var(--orange); }
+      .chip .set-label { color: var(--green); font-weight: 800; }
+      .chip.warmup .set-label { color: var(--orange); }
+      .chip .rm { color: var(--muted); font-size: .88rem; }
+      .empty-note { color: var(--faint); font-size: .95rem; margin: 2px 0; }
+      /* ---------- best & chart ---------- */
+      .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 14px;
+      }
+      .card-title { color: var(--green); font-weight: 800; font-size: 1.02rem; }
+      .card-sub { color: var(--muted); font-size: .9rem; }
+      .best-line { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 0 6px; }
+      .best-label { color: var(--muted); font-size: .95rem; }
+      .best-value { color: var(--green); font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .best-detail { color: var(--muted); font-size: .92rem; }
+      .chart-note { color: var(--faint); font-size: .85rem; margin: 8px 0 0; }
+      .chart-wrap svg { display: block; width: 100%; height: auto; }
+      /* ---------- backup ---------- */
+      .backup-note { color: var(--muted); font-size: .93rem; line-height: 1.6; margin: 0 0 16px; }
+      .backup-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+      .backup-buttons .btn-sub { flex: 1 1 180px; padding: 13px 16px; min-height: 50px; }
+      .backup-status { color: var(--green); font-size: .93rem; font-weight: 700; margin: 14px 0 0; display: none; }
+      .backup-status.show { display: block; }
+      .backup-status.error { color: var(--danger); }
+      /* ---------- form ---------- */
+      .field { margin-bottom: 18px; }
+      .field > label, .field-label {
+        display: block;
+        color: var(--muted);
+        font-size: .95rem;
+        margin-bottom: 7px;
+      }
+      input[type="text"], input[type="number"], select {
+        width: 100%;
+        background: var(--field);
+        border: 1px solid #3a3a3a;
+        border-radius: 9px;
+        color: var(--text);
+        padding: 13px 15px;
+        min-height: 52px;
+        font-size: 1.05rem;
+        outline: none;
+      }
+      input::placeholder { color: #777; }
+      input:focus, select:focus { border-color: var(--green-dark); }
+      select {
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23cccccc' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 15px center;
+        padding-right: 40px;
+      }
+      .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .exercise-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 7px;
+        min-height: 34px;
+      }
+      .exercise-head .field-label { margin-bottom: 0; }
+      .toggle-btn {
+        background: #3a3a3a;
+        color: var(--text);
+        border: none;
+        border-radius: 7px;
+        padding: 7px 13px;
+        min-height: 36px;
+        font-size: .85rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .toggle-btn:hover { background: #454545; }
+      .today-status {
+        color: var(--green);
+        font-weight: 800;
+        font-size: 1rem;
+        margin: 4px 0 18px;
+      }
+      .warmup-row {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        background: var(--field);
+        border: 1px solid #3a3a3a;
+        border-radius: 9px;
+        padding: 14px 15px;
+        min-height: 54px;
+        color: var(--muted);
+        font-size: 1rem;
+        cursor: pointer;
+        margin-bottom: 18px;
+      }
+      .warmup-row input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        accent-color: var(--green-dark);
+        margin: 0;
+      }
+      .record-btn {
+        width: 100%;
+        background: var(--green);
+        color: #062b18;
+        border: none;
+        border-radius: 9px;
+        padding: 17px 16px;
+        min-height: 60px;
+        font-size: 1.12rem;
+        font-weight: 800;
+      }
+      .record-btn:hover { background: #33eb8f; }
+      .record-btn:active { background: var(--green-dark); }
+      .form-error {
+        display: none;
+        color: var(--danger);
+        font-size: .95rem;
+        margin: 0 0 14px;
+      }
+      .form-error.show { display: block; }
+      /* ---------- history ---------- */
+      h2 {
+        text-align: center;
+        font-size: 1.7rem;
+        font-weight: 800;
+        margin: 34px 0 20px;
+      }
+      .history-empty { text-align: center; color: var(--faint); margin: 0 0 8px; }
+      .day {
+        background: #242424;
+        border: 1px solid #2c2c2c;
+        border-radius: 12px;
+        margin-bottom: 14px;
+        overflow: hidden;
+      }
+      .day-head {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        background: none;
+        border: none;
+        color: var(--text);
+        padding: 17px 20px;
+        min-height: 58px;
+        text-align: left;
+      }
+      .day-date { font-weight: 800; font-size: 1.08rem; display: inline-flex; gap: 10px; align-items: center; }
+      .day-date .chev { color: var(--muted); font-weight: 400; transition: transform .15s ease; display: inline-block; }
+      .day.open .day-date .chev { transform: rotate(90deg); }
+      .day-total { color: var(--green); font-weight: 800; white-space: nowrap; }
+      .day-body { display: none; padding: 2px 20px 18px; }
+      .day.open .day-body { display: block; }
+      .exercise-group { margin-top: 14px; }
+      .exercise-group:first-child { margin-top: 4px; }
+      .exercise-name { font-weight: 800; font-size: 1rem; margin-bottom: 9px; }
+      .exercise-name .meta { color: var(--faint); font-weight: 400; font-size: .88rem; margin-left: 8px; }
+      .chip .del {
+        background: none;
+        border: none;
+        color: var(--faint);
+        font-size: 1rem;
+        line-height: 1;
+        padding: 6px 2px 6px 6px;
+        min-width: 28px;
+        min-height: 28px;
+      }
+      .chip .del:hover { color: var(--danger); }
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translate(-50%, 16px);
+        background: #2e2e2e;
+        border: 1px solid #444;
+        color: var(--text);
+        border-radius: 10px;
+        padding: 12px 20px;
+        font-weight: 700;
+        font-size: .95rem;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .2s ease, transform .2s ease;
+        width: max-content;
+        max-width: calc(100vw - 40px);
+        text-align: center;
+        z-index: 10;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+      @media (max-width: 520px) {
+        .wrap { padding: 22px 14px 48px; }
+        .card { padding: 18px 16px; }
+        .timer-card { padding: 18px 16px 20px; }
+        h1 { font-size: 1.85rem; }
+        .timer-value { font-size: 3rem; }
+        .row2 { gap: 12px; }
+        .day-head { padding: 15px 16px; }
+        .day-body { padding: 2px 16px 16px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .toast, .day-date .chev { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>💪 Workout</h1>
+
+      <section class="card timer-card" id="timerCard" aria-label="タイマー">
+        <div class="timer-label">タイマー</div>
+        <div class="timer-value" id="timerValue">00:00</div>
+        <div class="timer-buttons">
+          <button type="button" class="btn-sub" id="timerToggle">スタート</button>
+          <button type="button" class="btn-sub" id="timerReset">リセット</button>
+        </div>
+      </section>
+
+      <section class="card" aria-label="前回の記録">
+        <div class="prev-head">
+          <span class="prev-title">📋 前回の記録</span>
+          <span class="prev-date" id="prevDate"></span>
+        </div>
+        <div id="prevBody"></div>
+      </section>
+
+      <section class="card" aria-label="セットの記録">
+        <div class="field">
+          <label for="place">筋トレの場所</label>
+          <input type="text" id="place" list="placeList" placeholder="例: エニタイム、自宅、ジムA" autocomplete="off" />
+          <datalist id="placeList"></datalist>
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <div class="exercise-head"><span class="field-label" id="partLabel">部位</span></div>
+            <select id="part" aria-labelledby="partLabel"></select>
+          </div>
+          <div class="field">
+            <div class="exercise-head">
+              <label class="field-label" for="exerciseSelect" id="exerciseLabel">種目名</label>
+              <button type="button" class="toggle-btn" id="exerciseToggle">手入力に切替</button>
+            </div>
+            <select id="exerciseSelect" aria-labelledby="exerciseLabel"></select>
+            <input type="text" id="exerciseInput" placeholder="種目名を入力" autocomplete="off" style="display:none" aria-labelledby="exerciseLabel" />
+          </div>
+        </div>
+
+        <p class="today-status" id="todayStatus"></p>
+
+        <div class="row2">
+          <div class="field">
+            <label for="weight">重量 (kg)</label>
+            <input type="number" id="weight" placeholder="60" min="0" step="0.5" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="reps">回数 (Reps)</label>
+            <input type="number" id="reps" placeholder="10" min="1" step="1" inputmode="numeric" />
+          </div>
+        </div>
+
+        <label class="warmup-row" for="warmup">
+          <input type="checkbox" id="warmup" />
+          <span>ウォーミングアップ（W-up）として記録</span>
+        </label>
+
+        <p class="form-error" id="formError" role="alert"></p>
+        <button type="button" class="record-btn" id="recordBtn">セットを記録 &amp; レスト開始</button>
+      </section>
+
+      <section class="card" aria-label="自己ベストと1RMの推移">
+        <div class="card-head">
+          <span class="card-title">🏆 自己ベスト・1RMの推移</span>
+          <span class="card-sub" id="chartExercise"></span>
+        </div>
+        <div id="bestBody"></div>
+        <div class="chart-wrap" id="chartBody"></div>
+        <p class="chart-note" id="chartNote"></p>
+      </section>
+
+      <h2>過去の記録</h2>
+      <div id="history"></div>
+
+      <section class="card" aria-label="記録のバックアップ">
+        <div class="card-head">
+          <span class="card-title">💾 記録のバックアップ</span>
+        </div>
+        <p class="backup-note">
+          記録のコピーをファイルに書き出しておくと、ブラウザのデータを消したりスマホを買い替えたりしても、読み込んで元に戻せます。別の端末へ移すときにも使えます。読み込むと今の記録に追加され、同じ記録は重複しません。
+        </p>
+        <div class="backup-buttons">
+          <button type="button" class="btn-sub" id="exportBtn">記録を書き出す</button>
+          <button type="button" class="btn-sub" id="importBtn">記録を読み込む</button>
+        </div>
+        <input type="file" id="importFile" accept=".json,application/json" hidden />
+        <p class="backup-status" id="backupStatus" role="status"></p>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var RECORDS_KEY = "workout-records-v1";
+        var SETTINGS_KEY = "workout-settings-v1";
+
+        var PRESETS = {
+          "胸": ["ベンチプレス", "インクラインベンチプレス", "ダンベルプレス", "インクラインダンベルプレス", "ダンベルフライ", "ケーブルフライ", "チェストプレス", "ペックフライ", "ディップス", "腕立て伏せ"],
+          "背中": ["デッドリフト", "ラットプルダウン", "懸垂", "ベントオーバーロウ", "ワンハンドロー", "シーテッドロー", "Tバーロウ"],
+          "脚": ["スクワット", "レッグプレス", "レッグエクステンション", "レッグカール", "ルーマニアンデッドリフト", "ブルガリアンスクワット", "カーフレイズ"],
+          "肩": ["ショルダープレス", "サイドレイズ", "リアレイズ", "フロントレイズ", "アップライトロー"],
+          "腕": ["バーベルカール", "ダンベルカール", "ハンマーカール", "トライセプスプッシュダウン", "フレンチプレス", "キックバック"],
+          "腹筋": ["クランチ", "レッグレイズ", "アブローラー", "ケーブルクランチ"],
+          "その他": []
+        };
+        var PARTS = Object.keys(PRESETS);
+
+        var els = {
+          timerValue: document.getElementById("timerValue"),
+          timerToggle: document.getElementById("timerToggle"),
+          timerReset: document.getElementById("timerReset"),
+          timerCard: document.getElementById("timerCard"),
+          prevDate: document.getElementById("prevDate"),
+          prevBody: document.getElementById("prevBody"),
+          place: document.getElementById("place"),
+          placeList: document.getElementById("placeList"),
+          part: document.getElementById("part"),
+          exerciseSelect: document.getElementById("exerciseSelect"),
+          exerciseInput: document.getElementById("exerciseInput"),
+          exerciseToggle: document.getElementById("exerciseToggle"),
+          todayStatus: document.getElementById("todayStatus"),
+          weight: document.getElementById("weight"),
+          reps: document.getElementById("reps"),
+          warmup: document.getElementById("warmup"),
+          formError: document.getElementById("formError"),
+          recordBtn: document.getElementById("recordBtn"),
+          history: document.getElementById("history"),
+          chartExercise: document.getElementById("chartExercise"),
+          bestBody: document.getElementById("bestBody"),
+          chartBody: document.getElementById("chartBody"),
+          chartNote: document.getElementById("chartNote"),
+          exportBtn: document.getElementById("exportBtn"),
+          importBtn: document.getElementById("importBtn"),
+          importFile: document.getElementById("importFile"),
+          backupStatus: document.getElementById("backupStatus"),
+          toast: document.getElementById("toast")
+        };
+
+        function load(key, fallback) {
+          try {
+            var raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+          } catch (e) {
+            return fallback;
+          }
+        }
+        function save(key, value) {
+          try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 保存できない環境ではそのまま続行 */ }
+        }
+
+        var records = load(RECORDS_KEY, []);
+        if (!Array.isArray(records)) records = [];
+        var settings = load(SETTINGS_KEY, {});
+        var manualMode = false;
+        var openDays = {}; // date -> true（展開中の日）
+
+        /* ---------- 日付・数値 ---------- */
+        function todayKey() {
+          var d = new Date();
+          return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        }
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function formatDate(key) { return key.replace(/-/g, "/"); }
+        function fmtNum(n) {
+          var r = Math.round(n * 10) / 10;
+          return (r % 1 === 0) ? String(Math.round(r)) : String(r);
+        }
+        function oneRM(weight, reps) { return weight * (1 + reps / 30); }
+
+        /* ---------- タイマー ---------- */
+        var timerStart = null;   // 開始時刻（ms）
+        var timerElapsed = 0;    // 一時停止までの経過（ms）
+        var timerId = null;
+
+        function renderTimer() {
+          var ms = timerElapsed + (timerStart ? Date.now() - timerStart : 0);
+          var sec = Math.floor(ms / 1000);
+          var m = Math.floor(sec / 60);
+          var s = sec % 60;
+          els.timerValue.textContent = pad(m) + ":" + pad(s);
+        }
+        function startTimer() {
+          if (timerStart) return;
+          timerStart = Date.now();
+          timerId = setInterval(renderTimer, 250);
+          els.timerToggle.textContent = "ストップ";
+          renderTimer();
+        }
+        function stopTimer() {
+          if (!timerStart) return;
+          timerElapsed += Date.now() - timerStart;
+          timerStart = null;
+          clearInterval(timerId);
+          timerId = null;
+          els.timerToggle.textContent = "スタート";
+          renderTimer();
+        }
+        function resetTimer() {
+          stopTimer();
+          timerElapsed = 0;
+          renderTimer();
+        }
+        els.timerToggle.addEventListener("click", function () {
+          if (timerStart) stopTimer(); else startTimer();
+        });
+        els.timerReset.addEventListener("click", resetTimer);
+
+        /* ---------- 選択状態 ---------- */
+        function currentExercise() {
+          return manualMode ? els.exerciseInput.value.trim() : els.exerciseSelect.value;
+        }
+        function saveSettings() {
+          save(SETTINGS_KEY, {
+            place: els.place.value,
+            part: els.part.value,
+            exercise: currentExercise(),
+            manual: manualMode
+          });
+        }
+
+        function customExercises(part) {
+          var seen = {};
+          var list = [];
+          records.forEach(function (r) {
+            if (r.part === part && PRESETS[part].indexOf(r.exercise) === -1 && !seen[r.exercise]) {
+              seen[r.exercise] = true;
+              list.push(r.exercise);
+            }
+          });
+          return list;
+        }
+
+        function fillExerciseOptions(preferred) {
+          var part = els.part.value;
+          var options = PRESETS[part].concat(customExercises(part));
+          els.exerciseSelect.innerHTML = "";
+          options.forEach(function (name) {
+            var opt = document.createElement("option");
+            opt.value = name;
+            opt.textContent = name;
+            els.exerciseSelect.appendChild(opt);
+          });
+          if (preferred && options.indexOf(preferred) !== -1) {
+            els.exerciseSelect.value = preferred;
+          }
+          if (!options.length && !manualMode) setManualMode(true);
+        }
+
+        function setManualMode(on) {
+          manualMode = on;
+          els.exerciseSelect.style.display = on ? "none" : "";
+          els.exerciseInput.style.display = on ? "" : "none";
+          els.exerciseToggle.textContent = on ? "リストに戻す" : "手入力に切替";
+          if (on && !els.exerciseInput.value) {
+            els.exerciseInput.value = els.exerciseSelect.value || "";
+          }
+        }
+
+        /* ---------- セット表示 ---------- */
+        function chipEl(record, mainIndex, deletable) {
+          var chip = document.createElement("span");
+          chip.className = "chip" + (record.warmup ? " warmup" : "");
+          var label = document.createElement("span");
+          label.className = "set-label";
+          label.textContent = record.warmup ? "W-up" : "Set " + mainIndex;
+          chip.appendChild(label);
+          var body = document.createElement("span");
+          body.innerHTML = "<strong></strong> kg × <strong></strong> 回";
+          body.querySelectorAll("strong")[0].textContent = fmtNum(record.weight);
+          body.querySelectorAll("strong")[1].textContent = record.reps;
+          chip.appendChild(body);
+          if (!record.warmup && record.weight > 0) {
+            var rm = document.createElement("span");
+            rm.className = "rm";
+            rm.textContent = "(1RM:" + fmtNum(oneRM(record.weight, record.reps)) + "kg)";
+            chip.appendChild(rm);
+          }
+          if (deletable) {
+            var del = document.createElement("button");
+            del.type = "button";
+            del.className = "del";
+            del.textContent = "×";
+            del.setAttribute("aria-label", "このセットを削除");
+            del.addEventListener("click", function () {
+              records = records.filter(function (r) { return r.id !== record.id; });
+              save(RECORDS_KEY, records);
+              renderAll();
+              showToast("セットを削除しました");
+            });
+            chip.appendChild(del);
+          }
+          return chip;
+        }
+
+        function chipsFor(list, deletable) {
+          var wrap = document.createElement("div");
+          wrap.className = "chips";
+          var mainCount = 0;
+          list.forEach(function (r) {
+            if (!r.warmup) mainCount++;
+            wrap.appendChild(chipEl(r, mainCount, deletable));
+          });
+          return wrap;
+        }
+
+        /* ---------- 前回の記録・本日の状況 ---------- */
+        function renderPrevAndToday() {
+          var exercise = currentExercise();
+          var today = todayKey();
+
+          var prev = records.filter(function (r) {
+            return r.exercise === exercise && r.date < today;
+          });
+          if (exercise && prev.length) {
+            var prevDate = prev.reduce(function (max, r) { return r.date > max ? r.date : max; }, "");
+            var prevSets = prev.filter(function (r) { return r.date === prevDate; })
+              .sort(function (a, b) { return a.ts - b.ts; });
+            els.prevDate.textContent = "前回: " + formatDate(prevDate);
+            els.prevBody.innerHTML = "";
+            els.prevBody.appendChild(chipsFor(prevSets, false));
+          } else {
+            els.prevDate.textContent = "";
+            els.prevBody.innerHTML = "";
+            var note = document.createElement("p");
+            note.className = "empty-note";
+            note.textContent = exercise
+              ? "「" + exercise + "」の前回の記録はまだありません。"
+              : "種目を選ぶと、前回の記録がここに表示されます。";
+            els.prevBody.appendChild(note);
+          }
+
+          var todays = records.filter(function (r) {
+            return r.exercise === exercise && r.date === today;
+          });
+          var mainDone = todays.filter(function (r) { return !r.warmup; }).length;
+          var warmDone = todays.filter(function (r) { return r.warmup; }).length;
+          els.todayStatus.textContent =
+            "本日: メイン " + (mainDone + 1) + "セット目（W-up: " + warmDone + "セット）";
+
+          renderBestAndChart(exercise);
+        }
+
+        /* ---------- 自己ベスト・1RM推移グラフ ---------- */
+        function mainSetsFor(exercise) {
+          return records.filter(function (r) {
+            return r.exercise === exercise && !r.warmup && r.weight > 0;
+          });
+        }
+
+        function svgEl(name, attrs) {
+          var node = document.createElementNS("http://www.w3.org/2000/svg", name);
+          Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+          return node;
+        }
+
+        function renderBestAndChart(exercise) {
+          els.chartExercise.textContent = exercise || "";
+          els.bestBody.innerHTML = "";
+          els.chartBody.innerHTML = "";
+          els.chartNote.textContent = "";
+
+          var sets = exercise ? mainSetsFor(exercise) : [];
+          if (!sets.length) {
+            var note = document.createElement("p");
+            note.className = "empty-note";
+            note.textContent = exercise
+              ? "「" + exercise + "」のメインセットの記録がまだありません。記録すると自己ベストと推移が表示されます。"
+              : "種目を選ぶと、自己ベストと1RMの推移がここに表示されます。";
+            els.bestBody.appendChild(note);
+            return;
+          }
+
+          var best = sets.reduce(function (top, r) {
+            return oneRM(r.weight, r.reps) > oneRM(top.weight, top.reps) ? r : top;
+          }, sets[0]);
+
+          var line = document.createElement("div");
+          line.className = "best-line";
+          var label = document.createElement("span");
+          label.className = "best-label";
+          label.textContent = "自己ベスト（推定1RM）";
+          var value = document.createElement("span");
+          value.className = "best-value";
+          value.textContent = fmtNum(oneRM(best.weight, best.reps)) + " kg";
+          var detail = document.createElement("span");
+          detail.className = "best-detail";
+          detail.textContent = formatDate(best.date) + "・" + fmtNum(best.weight) + " kg × " + best.reps + " 回";
+          line.appendChild(label);
+          line.appendChild(value);
+          line.appendChild(detail);
+          els.bestBody.appendChild(line);
+
+          // 日ごとの最大1RM
+          var byDate = {};
+          sets.forEach(function (r) {
+            var rm = oneRM(r.weight, r.reps);
+            if (!byDate[r.date] || rm > byDate[r.date]) byDate[r.date] = rm;
+          });
+          var points = Object.keys(byDate).sort().map(function (date) {
+            return { date: date, rm: byDate[date], time: new Date(date + "T00:00:00").getTime() };
+          });
+
+          var W = 640, H = 280;
+          var mL = 54, mR = 18, mT = 16, mB = 38;
+          var plotW = W - mL - mR, plotH = H - mT - mB;
+          var rms = points.map(function (p) { return p.rm; });
+          var yMax = Math.max.apply(null, rms);
+          var yMin = Math.min.apply(null, rms);
+          var padY = Math.max(2.5, (yMax - yMin) * 0.2);
+          yMax += padY;
+          yMin = Math.max(0, yMin - padY);
+          var tMin = points[0].time;
+          var tMax = points[points.length - 1].time;
+          function x(p) {
+            return tMax === tMin ? mL + plotW / 2 : mL + (p.time - tMin) / (tMax - tMin) * plotW;
+          }
+          function y(rm) { return mT + (yMax - rm) / (yMax - yMin) * plotH; }
+
+          var svg = svgEl("svg", {
+            viewBox: "0 0 " + W + " " + H,
+            role: "img",
+            "aria-label": exercise + "の推定1RMの推移グラフ"
+          });
+
+          // 横グリッドとy軸ラベル（4本）
+          for (var i = 0; i <= 3; i++) {
+            var tick = yMin + (yMax - yMin) * i / 3;
+            var ty = y(tick);
+            svg.appendChild(svgEl("line", {
+              x1: mL, x2: W - mR, y1: ty, y2: ty,
+              stroke: "#333333", "stroke-width": 1
+            }));
+            var t = svgEl("text", {
+              x: mL - 8, y: ty + 4, "text-anchor": "end",
+              fill: "#8a8a8a", "font-size": 13
+            });
+            t.textContent = fmtNum(tick);
+            svg.appendChild(t);
+          }
+          var unit = svgEl("text", {
+            x: mL - 8, y: mT - 4, "text-anchor": "end",
+            fill: "#8a8a8a", "font-size": 12
+          });
+          unit.textContent = "kg";
+          svg.appendChild(unit);
+
+          if (points.length >= 2) {
+            var poly = svgEl("polyline", {
+              points: points.map(function (p) { return x(p) + "," + y(p.rm); }).join(" "),
+              fill: "none", stroke: "#00e676", "stroke-width": 2.5,
+              "stroke-linejoin": "round", "stroke-linecap": "round"
+            });
+            svg.appendChild(poly);
+          }
+          points.forEach(function (p) {
+            var c = svgEl("circle", {
+              cx: x(p), cy: y(p.rm), r: 4.5,
+              fill: "#111111", stroke: "#00e676", "stroke-width": 2.5
+            });
+            var title = svgEl("title", {});
+            title.textContent = formatDate(p.date) + "：" + fmtNum(p.rm) + " kg";
+            c.appendChild(title);
+            svg.appendChild(c);
+          });
+
+          // x軸ラベル（最初・中間・最後）
+          var labelIdx = points.length === 1 ? [0]
+            : points.length === 2 ? [0, 1]
+            : [0, Math.floor((points.length - 1) / 2), points.length - 1];
+          labelIdx.forEach(function (idx, pos) {
+            var p = points[idx];
+            var anchor = points.length === 1 ? "middle"
+              : pos === 0 ? "start"
+              : pos === labelIdx.length - 1 ? "end" : "middle";
+            var t = svgEl("text", {
+              x: x(p), y: H - 12, "text-anchor": anchor,
+              fill: "#8a8a8a", "font-size": 13
+            });
+            t.textContent = p.date.slice(2).replace(/-/g, "/");
+            svg.appendChild(t);
+          });
+
+          els.chartBody.appendChild(svg);
+          var latest = points[points.length - 1];
+          els.chartNote.textContent = points.length === 1
+            ? "各日のメインセットの最大推定1RMを表示しています。別の日にも記録すると推移の線が引かれます。"
+            : "各日のメインセットの最大推定1RM（" + points.length + "日分）。最新は" +
+              formatDate(latest.date) + "の" + fmtNum(latest.rm) + " kgです。";
+        }
+
+        /* ---------- バックアップ（書き出し・読み込み） ---------- */
+        function showBackupStatus(message, isError) {
+          els.backupStatus.textContent = message;
+          els.backupStatus.className = "backup-status show" + (isError ? " error" : "");
+        }
+
+        els.exportBtn.addEventListener("click", function () {
+          if (!records.length) {
+            showBackupStatus("まだ記録がないので、書き出すものがありません。", true);
+            return;
+          }
+          var payload = {
+            app: "workout",
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            records: records
+          };
+          var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "workout-backup-" + todayKey() + ".json";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          showBackupStatus(records.length + "件の記録をファイルに書き出しました。大切な場所に保存しておいてください。", false);
+        });
+
+        function sanitizeRecord(raw) {
+          if (!raw || typeof raw !== "object") return null;
+          var date = typeof raw.date === "string" ? raw.date : "";
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+          var exercise = typeof raw.exercise === "string" ? raw.exercise.trim().slice(0, 100) : "";
+          if (!exercise) return null;
+          var weight = Number(raw.weight);
+          var reps = Math.round(Number(raw.reps));
+          if (!isFinite(weight) || weight < 0 || weight > 2000) return null;
+          if (!isFinite(reps) || reps < 1 || reps > 1000) return null;
+          var ts = Number(raw.ts);
+          if (!isFinite(ts) || ts <= 0) ts = new Date(date + "T00:00:00").getTime();
+          var part = typeof raw.part === "string" && raw.part ? raw.part.slice(0, 50) : "その他";
+          var place = typeof raw.place === "string" ? raw.place.slice(0, 100) : "";
+          var warmup = !!raw.warmup;
+          var id = typeof raw.id === "string" && raw.id ? raw.id
+            : "imported-" + [date, ts, part, exercise, weight, reps, warmup ? 1 : 0].join("-");
+          return {
+            id: id, date: date, ts: ts, place: place, part: part,
+            exercise: exercise, weight: weight, reps: reps, warmup: warmup
+          };
+        }
+
+        els.importBtn.addEventListener("click", function () { els.importFile.click(); });
+        els.importFile.addEventListener("change", function () {
+          var file = els.importFile.files && els.importFile.files[0];
+          els.importFile.value = "";
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            var data;
+            try {
+              data = JSON.parse(String(reader.result));
+            } catch (e) {
+              showBackupStatus("このファイルは読み込めませんでした。書き出したバックアップファイルを選んでください。", true);
+              return;
+            }
+            var list = Array.isArray(data) ? data
+              : (data && Array.isArray(data.records) ? data.records : null);
+            if (!list) {
+              showBackupStatus("このファイルは読み込めませんでした。書き出したバックアップファイルを選んでください。", true);
+              return;
+            }
+            var known = {};
+            records.forEach(function (r) { known[r.id] = true; });
+            var added = 0, skipped = 0;
+            list.forEach(function (raw) {
+              var rec = sanitizeRecord(raw);
+              if (!rec || known[rec.id]) { skipped++; return; }
+              known[rec.id] = true;
+              records.push(rec);
+              added++;
+            });
+            if (added) {
+              records.sort(function (a, b) { return a.ts - b.ts; });
+              save(RECORDS_KEY, records);
+              fillExerciseOptions(currentExercise());
+              renderAll();
+            }
+            showBackupStatus(
+              added + "件の記録を読み込みました。" +
+              (skipped ? "（すでにあった記録など" + skipped + "件は追加していません）" : ""),
+              added === 0
+            );
+            if (added) showToast("記録を読み込みました");
+          };
+          reader.onerror = function () {
+            showBackupStatus("ファイルを読み込めませんでした。もう一度試してください。", true);
+          };
+          reader.readAsText(file);
+        });
+
+        /* ---------- 過去の記録 ---------- */
+        function renderHistory() {
+          els.history.innerHTML = "";
+          if (!records.length) {
+            var p = document.createElement("p");
+            p.className = "history-empty";
+            p.textContent = "まだ記録がありません。最初のセットを記録してみましょう。";
+            els.history.appendChild(p);
+            return;
+          }
+          var byDate = {};
+          records.forEach(function (r) {
+            (byDate[r.date] = byDate[r.date] || []).push(r);
+          });
+          Object.keys(byDate).sort().reverse().forEach(function (date) {
+            var dayRecords = byDate[date].slice().sort(function (a, b) { return a.ts - b.ts; });
+            var total = dayRecords.reduce(function (sum, r) { return sum + r.weight * r.reps; }, 0);
+
+            var day = document.createElement("div");
+            day.className = "day" + (openDays[date] ? " open" : "");
+
+            var head = document.createElement("button");
+            head.type = "button";
+            head.className = "day-head";
+            head.setAttribute("aria-expanded", openDays[date] ? "true" : "false");
+            var dateSpan = document.createElement("span");
+            dateSpan.className = "day-date";
+            dateSpan.innerHTML = '<span class="chev">›</span>';
+            dateSpan.appendChild(document.createTextNode(formatDate(date)));
+            var totalSpan = document.createElement("span");
+            totalSpan.className = "day-total";
+            totalSpan.textContent = "日計: " + fmtNum(total) + " kg";
+            head.appendChild(dateSpan);
+            head.appendChild(totalSpan);
+            head.addEventListener("click", function () {
+              openDays[date] = !openDays[date];
+              day.classList.toggle("open", !!openDays[date]);
+              head.setAttribute("aria-expanded", openDays[date] ? "true" : "false");
+            });
+            day.appendChild(head);
+
+            var body = document.createElement("div");
+            body.className = "day-body";
+            var groups = [];
+            var groupMap = {};
+            dayRecords.forEach(function (r) {
+              var key = r.part + " " + r.exercise + " " + (r.place || "");
+              if (!groupMap[key]) {
+                groupMap[key] = { part: r.part, exercise: r.exercise, place: r.place, sets: [] };
+                groups.push(groupMap[key]);
+              }
+              groupMap[key].sets.push(r);
+            });
+            groups.forEach(function (g) {
+              var group = document.createElement("div");
+              group.className = "exercise-group";
+              var name = document.createElement("div");
+              name.className = "exercise-name";
+              name.textContent = g.exercise;
+              var meta = document.createElement("span");
+              meta.className = "meta";
+              meta.textContent = g.place ? g.part + "・" + g.place : g.part;
+              name.appendChild(meta);
+              group.appendChild(name);
+              group.appendChild(chipsFor(g.sets, true));
+              body.appendChild(group);
+            });
+            day.appendChild(body);
+            els.history.appendChild(day);
+          });
+        }
+
+        function renderPlaces() {
+          var seen = {};
+          els.placeList.innerHTML = "";
+          records.forEach(function (r) {
+            if (r.place && !seen[r.place]) {
+              seen[r.place] = true;
+              var opt = document.createElement("option");
+              opt.value = r.place;
+              els.placeList.appendChild(opt);
+            }
+          });
+        }
+
+        function renderAll() {
+          renderPrevAndToday();
+          renderHistory();
+          renderPlaces();
+        }
+
+        /* ---------- トースト ---------- */
+        var toastId = null;
+        function showToast(message) {
+          els.toast.textContent = message;
+          els.toast.classList.add("show");
+          clearTimeout(toastId);
+          toastId = setTimeout(function () { els.toast.classList.remove("show"); }, 2400);
+        }
+
+        /* ---------- 記録 ---------- */
+        function showError(message) {
+          els.formError.textContent = message;
+          els.formError.classList.add("show");
+        }
+        function clearError() { els.formError.classList.remove("show"); }
+
+        els.recordBtn.addEventListener("click", function () {
+          var exercise = currentExercise();
+          var weight = parseFloat(els.weight.value);
+          var reps = parseInt(els.reps.value, 10);
+          if (!exercise) { showError("種目名を入力してください。"); els.exerciseInput.focus(); return; }
+          if (isNaN(weight) || weight < 0) { showError("重量を入力してください（自重の場合は0）。"); els.weight.focus(); return; }
+          if (isNaN(reps) || reps < 1) { showError("回数を入力してください。"); els.reps.focus(); return; }
+          clearError();
+
+          var record = {
+            id: Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+            date: todayKey(),
+            ts: Date.now(),
+            place: els.place.value.trim(),
+            part: els.part.value,
+            exercise: exercise,
+            weight: weight,
+            reps: reps,
+            warmup: els.warmup.checked
+          };
+          var prevSets = mainSetsFor(exercise);
+          var prevBest = prevSets.length
+            ? Math.max.apply(null, prevSets.map(function (r) { return oneRM(r.weight, r.reps); }))
+            : null;
+          var isNewBest = !record.warmup && record.weight > 0 && prevBest !== null &&
+            oneRM(record.weight, record.reps) > prevBest;
+
+          records.push(record);
+          save(RECORDS_KEY, records);
+          saveSettings();
+          openDays[record.date] = true;
+
+          var wasWarmup = record.warmup;
+          els.warmup.checked = false;
+          renderAll();
+
+          resetTimer();
+          startTimer();
+          els.timerCard.scrollIntoView({ behavior: "smooth", block: "start" });
+          showToast(isNewBest
+            ? "自己ベスト更新！推定1RM " + fmtNum(oneRM(record.weight, record.reps)) + " kg。レスト開始！"
+            : (wasWarmup ? "W-up" : "セット") + "を記録しました。レスト開始！");
+        });
+
+        /* ---------- 入力の変化 ---------- */
+        els.part.addEventListener("change", function () {
+          setManualMode(false);
+          els.exerciseInput.value = "";
+          fillExerciseOptions();
+          saveSettings();
+          renderPrevAndToday();
+        });
+        els.exerciseSelect.addEventListener("change", function () {
+          saveSettings();
+          renderPrevAndToday();
+        });
+        els.exerciseInput.addEventListener("input", renderPrevAndToday);
+        els.place.addEventListener("change", saveSettings);
+        els.exerciseToggle.addEventListener("click", function () {
+          if (manualMode) {
+            var typed = els.exerciseInput.value.trim();
+            setManualMode(false);
+            fillExerciseOptions(typed);
+            if (els.exerciseSelect.value !== typed && typed) {
+              // リストにない種目は手入力のままにする
+              setManualMode(true);
+              showToast("「" + typed + "」はリストにないので手入力のままにしました");
+              return;
+            }
+          } else {
+            setManualMode(true);
+            els.exerciseInput.focus();
+            els.exerciseInput.select();
+          }
+          saveSettings();
+          renderPrevAndToday();
+        });
+
+        /* ---------- 初期化 ---------- */
+        PARTS.forEach(function (part) {
+          var opt = document.createElement("option");
+          opt.value = part;
+          opt.textContent = part;
+          els.part.appendChild(opt);
+        });
+        if (settings.place) els.place.value = settings.place;
+        els.part.value = PARTS.indexOf(settings.part) !== -1 ? settings.part : "胸";
+        fillExerciseOptions(settings.exercise);
+        if (settings.manual && settings.exercise) {
+          els.exerciseInput.value = settings.exercise;
+          setManualMode(true);
+        }
+        renderTimer();
+        renderAll();
+      })();
+    </script>
+  </body>
+</html>
