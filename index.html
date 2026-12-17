@@ -55,6 +55,24 @@
         margin: -12px 0 20px;
       }
       .private-warning.show { display: block; }
+      .backup-reminder {
+        display: none;
+        text-align: center;
+        color: var(--muted);
+        font-size: .88rem;
+        line-height: 1.5;
+        margin: -12px 0 20px;
+      }
+      .backup-reminder.show { display: block; }
+      .backup-reminder button {
+        background: none;
+        border: none;
+        color: var(--green);
+        font-weight: 700;
+        padding: 2px 4px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
       .card {
         background: var(--card);
         border: 1px solid #262626;
@@ -422,6 +440,7 @@
     <main class="wrap">
       <h1>💪 Workout</h1>
       <p class="private-warning" id="privateWarning" role="alert">⚠️ このタブを閉じると記録が消えます。通常のタブで開くか、記録を書き出しておいてください。</p>
+      <p class="backup-reminder" id="backupReminder" role="status"><span id="backupReminderText"></span><button type="button" id="backupReminderBtn">バックアップへ</button></p>
 
       <section class="card timer-card" id="timerCard" aria-label="タイマー">
         <div class="timer-label">タイマー</div>
@@ -508,7 +527,7 @@
       <p class="history-hint">セットをタップすると修正できます。</p>
       <div id="history"></div>
 
-      <section class="card" aria-label="記録のバックアップ">
+      <section class="card" id="backupCard" aria-label="記録のバックアップ">
         <div class="card-head">
           <span class="card-title">💾 記録のバックアップ</span>
         </div>
@@ -532,6 +551,8 @@
 
         var RECORDS_KEY = "workout-records-v1";
         var SETTINGS_KEY = "workout-settings-v1";
+        var LAST_EXPORT_KEY = "workout-last-export-v1";
+        var BACKUP_REMIND_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 
         var PRESETS = {
           "胸": ["ベンチプレス", "インクラインベンチプレス", "ダンベルプレス", "インクラインダンベルプレス", "ダンベルフライ", "ケーブルフライ", "チェストプレス", "ペックフライ", "ディップス", "腕立て伏せ"],
@@ -552,6 +573,10 @@
           timerReset: document.getElementById("timerReset"),
           timerCard: document.getElementById("timerCard"),
           privateWarning: document.getElementById("privateWarning"),
+          backupReminder: document.getElementById("backupReminder"),
+          backupReminderText: document.getElementById("backupReminderText"),
+          backupReminderBtn: document.getElementById("backupReminderBtn"),
+          backupCard: document.getElementById("backupCard"),
           prevDate: document.getElementById("prevDate"),
           prevBody: document.getElementById("prevBody"),
           place: document.getElementById("place"),
@@ -1297,6 +1322,31 @@
           els.backupStatus.className = "backup-status show" + (isError ? " error" : "");
         }
 
+        // 最後に書き出してから30日たったら、画面上部に控えめに知らせる。
+        // まだ一度も書き出していない場合は、最初の記録から30日を目安にする。
+        function renderBackupReminder() {
+          if (!records.length) {
+            els.backupReminder.classList.remove("show");
+            return;
+          }
+          var lastExport = load(LAST_EXPORT_KEY, null);
+          var hasExported = typeof lastExport === "number" && isFinite(lastExport) && lastExport > 0;
+          var baseline = hasExported
+            ? lastExport
+            : Math.min.apply(null, records.map(function (r) { return r.ts; }));
+          if (Date.now() - baseline < BACKUP_REMIND_AFTER_MS) {
+            els.backupReminder.classList.remove("show");
+            return;
+          }
+          els.backupReminderText.textContent = hasExported
+            ? "最後に記録を書き出してから30日以上たちました。そろそろバックアップしませんか？"
+            : "そろそろバックアップしませんか？記録を書き出しておくと安心です。";
+          els.backupReminder.classList.add("show");
+        }
+        els.backupReminderBtn.addEventListener("click", function () {
+          els.backupCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+
         els.exportBtn.addEventListener("click", function () {
           if (!records.length) {
             showBackupStatus("まだ記録がないので、書き出すものがありません。", true);
@@ -1317,6 +1367,8 @@
           a.click();
           a.remove();
           setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          save(LAST_EXPORT_KEY, Date.now());
+          renderBackupReminder();
           showBackupStatus(records.length + "件の記録をファイルに書き出しました。大切な場所に保存しておいてください。", false);
         });
 
@@ -1383,6 +1435,12 @@
                 applyDefaultBodyweight();
               }
               saveSettings();
+              // 読み込んだファイル自体がバックアップなので、書き出し記録がなければ
+              // ここから30日を数え直し、読み込んだ直後に知らせないようにする
+              var lastExport = load(LAST_EXPORT_KEY, null);
+              if (!(typeof lastExport === "number" && isFinite(lastExport) && lastExport > 0)) {
+                save(LAST_EXPORT_KEY, Date.now());
+              }
               renderAll();
             }
             showBackupStatus(
@@ -1492,6 +1550,7 @@
           renderPrevAndToday();
           renderHistory();
           renderPlaces();
+          renderBackupReminder();
         }
 
         /* ---------- トースト ---------- */
@@ -1566,6 +1625,10 @@
 
           var wasWarmup = record.warmup;
           els.warmup.checked = false;
+          // 次のセットも同じ重量・回数から始められるよう、入力欄に同じ値を残す
+          setBodyweightMode(record.bodyweight);
+          els.weight.value = record.bodyweight ? "" : fmtNum(record.weight);
+          els.reps.value = record.reps;
           renderAll();
 
           var isToday = date === todayKey();
