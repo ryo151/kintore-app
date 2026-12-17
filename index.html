@@ -299,8 +299,7 @@
         text-align: left;
       }
       .day-date { font-weight: 800; font-size: 1.08rem; display: inline-flex; gap: 10px; align-items: center; }
-      .day-date .chev { color: var(--muted); font-weight: 400; transition: transform .15s ease; display: inline-block; }
-      .day.open .day-date .chev { transform: rotate(90deg); }
+      .day-date .day-toggle { color: var(--muted); font-weight: 400; font-size: .85rem; }
       .day-total { color: var(--green); font-weight: 800; white-space: nowrap; }
       .day-body { display: none; padding: 2px 20px 18px; }
       .day.open .day-body { display: block; }
@@ -312,11 +311,11 @@
         background: none;
         border: none;
         color: var(--faint);
-        font-size: 1rem;
+        font-size: .85rem;
         line-height: 1;
-        padding: 6px 2px 6px 6px;
-        min-width: 28px;
+        padding: 6px 4px 6px 8px;
         min-height: 28px;
+        white-space: nowrap;
       }
       .chip .del:hover { color: var(--danger); }
       .chip-main {
@@ -432,14 +431,14 @@
         .day-body { padding: 2px 16px 16px; }
       }
       @media (prefers-reduced-motion: reduce) {
-        .toast, .day-date .chev { transition: none; }
+        .toast { transition: none; }
       }
     </style>
   </head>
   <body>
     <main class="wrap">
-      <h1>💪 Workout</h1>
-      <p class="private-warning" id="privateWarning" role="alert">⚠️ このタブを閉じると記録が消えます。通常のタブで開くか、記録を書き出しておいてください。</p>
+      <h1>Workout</h1>
+      <p class="private-warning" id="privateWarning" role="alert">注意：このタブを閉じると記録が消えます。通常のタブで開くか、記録を書き出しておいてください。</p>
       <p class="backup-reminder" id="backupReminder" role="status"><span id="backupReminderText"></span><button type="button" id="backupReminderBtn">バックアップへ</button></p>
 
       <section class="card timer-card" id="timerCard" aria-label="タイマー">
@@ -453,7 +452,7 @@
 
       <section class="card" aria-label="前回の記録">
         <div class="prev-head">
-          <span class="prev-title">📋 前回の記録</span>
+          <span class="prev-title">前回の記録</span>
           <span class="prev-date" id="prevDate"></span>
         </div>
         <div id="prevBody"></div>
@@ -515,7 +514,7 @@
 
       <section class="card" aria-label="自己ベストと1RMの推移">
         <div class="card-head">
-          <span class="card-title" id="chartTitle">🏆 自己ベスト・1RMの推移</span>
+          <span class="card-title" id="chartTitle">自己ベスト・1RMの推移</span>
           <span class="card-sub" id="chartExercise"></span>
         </div>
         <div id="bestBody"></div>
@@ -529,7 +528,7 @@
 
       <section class="card" id="backupCard" aria-label="記録のバックアップ">
         <div class="card-head">
-          <span class="card-title">💾 記録のバックアップ</span>
+          <span class="card-title">記録のバックアップ</span>
         </div>
         <p class="backup-note">
           記録のコピーをファイルに書き出しておくと、ブラウザのデータを消したりスマホを買い替えたりしても、読み込んで元に戻せます。別の端末へ移すときにも使えます。読み込むと今の記録に追加され、同じ記録は重複しません。
@@ -878,7 +877,7 @@
             var del = document.createElement("button");
             del.type = "button";
             del.className = "del";
-            del.textContent = "×";
+            del.textContent = "削除";
             del.setAttribute("aria-label", "このセットを削除");
             del.addEventListener("click", function () {
               records = records.filter(function (r) { return r.id !== record.id; });
@@ -1156,8 +1155,8 @@
           var bodyweightSets = sets.filter(function (r) { return isBodyweight(r); });
           var useRepsChart = !weightedSets.length && bodyweightSets.length > 0;
           els.chartTitle.textContent = useRepsChart
-            ? "🏆 自己ベスト・最大回数の推移"
-            : "🏆 自己ベスト・1RMの推移";
+            ? "自己ベスト・最大回数の推移"
+            : "自己ベスト・1RMの推移";
 
           if (!sets.length) {
             var note = document.createElement("p");
@@ -1486,8 +1485,11 @@
             head.setAttribute("aria-expanded", openDays[date] ? "true" : "false");
             var dateSpan = document.createElement("span");
             dateSpan.className = "day-date";
-            dateSpan.innerHTML = '<span class="chev">›</span>';
             dateSpan.appendChild(document.createTextNode(formatDate(date)));
+            var toggleSpan = document.createElement("span");
+            toggleSpan.className = "day-toggle";
+            toggleSpan.textContent = openDays[date] ? "閉じる" : "開く";
+            dateSpan.appendChild(toggleSpan);
             var totalSpan = document.createElement("span");
             totalSpan.className = "day-total";
             totalSpan.textContent = total > 0
@@ -1498,6 +1500,7 @@
             head.addEventListener("click", function () {
               openDays[date] = !openDays[date];
               day.classList.toggle("open", !!openDays[date]);
+              toggleSpan.textContent = openDays[date] ? "閉じる" : "開く";
               head.setAttribute("aria-expanded", openDays[date] ? "true" : "false");
             });
             day.appendChild(head);
