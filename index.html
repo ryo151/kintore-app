@@ -262,6 +262,69 @@
         white-space: nowrap;
       }
       .toggle-btn:hover { background: #454545; }
+      #exerciseAddBtn {
+        background: transparent;
+        border: 1px solid var(--green-dark);
+        color: var(--green);
+      }
+      #exerciseAddBtn:hover { background: #173324; }
+      .add-panel {
+        background: var(--field);
+        border: 1px solid #3a3a3a;
+        border-radius: 10px;
+        padding: 16px 18px 8px;
+        margin: -2px 0 18px;
+      }
+      .add-panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .add-panel-title { color: var(--green); font-weight: 800; font-size: 1rem; }
+      .add-panel-note { color: var(--muted); font-size: .9rem; line-height: 1.6; margin: 8px 0 6px; }
+      .candidate-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 0;
+        border-top: 1px solid #3a3a3a;
+      }
+      .candidate-name { font-weight: 700; font-size: .98rem; }
+      .candidate-tags { color: var(--faint); font-size: .82rem; font-weight: 400; margin-left: 8px; white-space: nowrap; }
+      .candidate-btn {
+        flex: none;
+        background: #3a3a3a;
+        color: var(--text);
+        border: 1px solid transparent;
+        border-radius: 7px;
+        padding: 8px 0;
+        width: 78px;
+        min-height: 40px;
+        font-size: .88rem;
+        font-weight: 700;
+      }
+      .candidate-btn:hover { background: #454545; }
+      .candidate-btn.added {
+        background: transparent;
+        border-color: var(--green-dark);
+        color: var(--green);
+      }
+      .candidate-btn.added:hover { background: #173324; }
+      .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .side-btn {
+        background: var(--field);
+        border: 1px solid #3a3a3a;
+        border-radius: 9px;
+        color: var(--text);
+        padding: 12px 16px;
+        min-height: 52px;
+        font-size: 1.05rem;
+        font-weight: 800;
+      }
+      .side-btn:hover { border-color: var(--green-dark); }
+      .side-btn[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #062b18; }
       .today-status {
         color: var(--green);
         font-weight: 800;
@@ -302,6 +365,11 @@
       }
       .record-btn:hover { background: #33eb8f; }
       .record-btn:active { background: var(--green-dark); }
+      .record-btn:disabled {
+        background: #2c3a32;
+        color: #a7b8ad;
+        cursor: not-allowed;
+      }
       .form-error {
         display: none;
         color: var(--danger);
@@ -423,6 +491,9 @@
         accent-color: var(--green-dark);
         margin: 0;
       }
+      .edit-side { margin-bottom: 14px; }
+      .edit-side .side-btn { padding: 9px 12px; min-height: 46px; font-size: 1rem; background: #222222; }
+      .edit-side .side-btn[aria-pressed="true"] { background: var(--green); }
       .edit-error { display: none; color: var(--danger); font-size: .9rem; margin: 0 0 12px; }
       .edit-error.show { display: block; }
       .edit-buttons { display: flex; gap: 10px; }
@@ -522,10 +593,26 @@
           <div class="field">
             <div class="exercise-head">
               <label class="field-label" for="exerciseSelect" id="exerciseLabel">種目名</label>
-              <button type="button" class="toggle-btn" id="exerciseToggle">手入力に切替</button>
+              <button type="button" class="toggle-btn" id="exerciseAddBtn" aria-expanded="false" aria-controls="addPanel">種目を追加</button>
             </div>
             <select id="exerciseSelect" aria-labelledby="exerciseLabel"></select>
-            <input type="text" id="exerciseInput" placeholder="種目名を入力" autocomplete="off" style="display:none" aria-labelledby="exerciseLabel" />
+          </div>
+        </div>
+
+        <div class="add-panel" id="addPanel" hidden>
+          <div class="add-panel-head">
+            <span class="add-panel-title" id="candidateTitle">候補</span>
+            <button type="button" class="toggle-btn" id="addPanelClose">閉じる</button>
+          </div>
+          <p class="add-panel-note">やる種目だけ追加してください。部位を変えると候補も切り替わります。追加した種目を外しても、過去の記録は消えません。</p>
+          <div id="candidateList"></div>
+        </div>
+
+        <div class="field" id="sideField" hidden>
+          <span class="field-label" id="sideLabel">左右</span>
+          <div class="segmented" role="group" aria-labelledby="sideLabel">
+            <button type="button" class="side-btn" id="sideRight" aria-pressed="false">右</button>
+            <button type="button" class="side-btn" id="sideLeft" aria-pressed="false">左</button>
           </div>
         </div>
 
@@ -594,6 +681,12 @@
             <dt>プライベートタブで開くとどうなりますか？</dt>
             <dd>プライベートタブ（シークレットモード）では、タブを閉じた時点で記録が消えてしまいます。いつものタブで開くか、下の方法でホーム画面に追加してから使ってください。消える可能性があるときは、画面の上に注意が表示されます。</dd>
 
+            <dt>種目はどうやって追加しますか？</dt>
+            <dd>最初は種目が入っていません。部位を選んで「種目を追加」を押し、候補の中からやる種目だけ追加してください。種目名は候補から選ぶ形なので、手入力はできません。よく使う種目はリストの上に表示されます。追加した種目を外しても、過去の記録は消えません。</dd>
+
+            <dt>右だけ・左だけでやる種目はどう記録しますか？</dt>
+            <dd>ワンハンドローなど片側ずつ行う種目を選ぶと、「右／左」の選択が表示されます。やる側を選んでから記録してください。前回の記録や自己ベストも、右と左で別々に表示されます。</dd>
+
             <dt>自重の種目はどう記録しますか？</dt>
             <dd>腕立て伏せや懸垂などを選ぶと、重量欄が自動で「自重」になるので、回数だけ入れて記録してください。それ以外の種目でも、重量欄の横の「自重にする」を押せば切り替えられます。ベルトなどで加重したときは「重量を入力」を押して、重量を入れてください。自重の記録は1RMの対象にはならず、自己ベストと推移は最大回数で表示されます。</dd>
 
@@ -617,23 +710,106 @@
         "use strict";
 
         var RECORDS_KEY = "workout-records-v1";
+        var MY_EXERCISES_KEY = "workout-my-exercises-v1";
         var SETTINGS_KEY = "workout-settings-v1";
         var LAST_EXPORT_KEY = "workout-last-export-v1";
         var HOME_HINT_KEY = "workout-home-hint-dismissed-v1";
         var BACKUP_REMIND_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 
-        var PRESETS = {
-          "胸": ["ベンチプレス", "インクラインベンチプレス", "ダンベルプレス", "インクラインダンベルプレス", "ダンベルフライ", "ケーブルフライ", "チェストプレス", "ペックフライ", "ディップス", "腕立て伏せ"],
-          "背中": ["デッドリフト", "ラットプルダウン", "懸垂", "ベントオーバーロウ", "ワンハンドロー", "シーテッドロー", "Tバーロウ"],
-          "脚": ["スクワット", "レッグプレス", "レッグエクステンション", "レッグカール", "ルーマニアンデッドリフト", "ブルガリアンスクワット", "カーフレイズ"],
-          "肩": ["ショルダープレス", "サイドレイズ", "リアレイズ", "フロントレイズ", "アップライトロー"],
-          "腕": ["バーベルカール", "ダンベルカール", "ハンマーカール", "トライセプスプッシュダウン", "フレンチプレス", "キックバック"],
-          "腹筋": ["クランチ", "レッグレイズ", "アブローラー", "ケーブルクランチ"],
-          "その他": []
+        // 種目の候補。最初はどれも入っておらず、使う人が候補から選んで追加する。
+        // 種目名は候補で統一し、手入力はできない（表記ゆれを防ぐため）。
+        // 各候補は [種目名, 印] で、印の "s" は片側ずつ行う種目（右／左を選ぶ）、
+        // "b" は自重が基本の種目（選ぶと重量欄が自動で「自重」になる。加重時は切り替え可能）。
+        var CATALOG = {
+          "胸": [
+            ["ベンチプレス"], ["インクラインベンチプレス"], ["デクラインベンチプレス"],
+            ["ダンベルプレス"], ["インクラインダンベルプレス"],
+            ["ダンベルフライ"], ["インクラインダンベルフライ"],
+            ["ケーブルフライ"], ["ケーブルクロスオーバー"], ["ワンハンドケーブルフライ", "s"],
+            ["チェストプレス"], ["ペックフライ"], ["スミスマシンベンチプレス"],
+            ["ディップス", "b"], ["腕立て伏せ", "b"], ["ダンベルプルオーバー"]
+          ],
+          "背中": [
+            ["デッドリフト"], ["懸垂", "b"], ["ラットプルダウン"], ["ワンハンドラットプルダウン", "s"],
+            ["ベントオーバーロウ"], ["ワンハンドロー", "s"], ["シーテッドロー"], ["Tバーロウ"],
+            ["チェストサポートロウ"], ["ローロウ"], ["ハイロウ"],
+            ["ストレートアームプルダウン"], ["インバーテッドロウ", "b"],
+            ["バックエクステンション", "b"], ["グッドモーニング"], ["シュラッグ"]
+          ],
+          "脚": [
+            ["スクワット"], ["フロントスクワット"], ["ゴブレットスクワット"],
+            ["ハックスクワット"], ["スミスマシンスクワット"],
+            ["レッグプレス"], ["ワンレッグレッグプレス", "s"],
+            ["レッグエクステンション"], ["レッグカール"], ["ルーマニアンデッドリフト"],
+            ["ブルガリアンスクワット", "s"], ["ランジ", "s"], ["ステップアップ", "s"],
+            ["シングルレッグデッドリフト", "s"], ["アダクション"],
+            ["カーフレイズ"], ["シーテッドカーフレイズ"]
+          ],
+          "お尻": [
+            ["ヒップスラスト"], ["グルートブリッジ", "b"], ["ケーブルキックバック", "s"],
+            ["ヒップアブダクション"], ["ケーブルアブダクション", "s"],
+            ["クラムシェル", "sb"], ["ドンキーキック", "sb"], ["ファイヤーハイドラント", "sb"],
+            ["ヒップエクステンション"], ["リバースハイパーエクステンション"]
+          ],
+          "肩": [
+            ["ショルダープレス"], ["ダンベルショルダープレス"], ["オーバーヘッドプレス"],
+            ["アーノルドプレス"], ["ワンハンドショルダープレス", "s"],
+            ["サイドレイズ"], ["ケーブルサイドレイズ", "s"], ["インクラインサイドレイズ", "s"],
+            ["リアレイズ"], ["リバースペックフライ"], ["フロントレイズ"],
+            ["アップライトロー"], ["フェイスプル"], ["ランドマインプレス", "s"],
+            ["パイクプッシュアップ", "b"]
+          ],
+          "腕": [
+            ["バーベルカール"], ["ダンベルカール"], ["インクラインダンベルカール"],
+            ["ハンマーカール"], ["プリーチャーカール"], ["ケーブルカール"],
+            ["コンセントレーションカール", "s"], ["ワンハンドケーブルカール", "s"],
+            ["ゾットマンカール"], ["リバースカール"],
+            ["トライセプスプッシュダウン"], ["フレンチプレス"], ["キックバック", "s"],
+            ["ケーブルオーバーヘッドエクステンション"], ["スカルクラッシャー"],
+            ["ナローベンチプレス"], ["リストカール"]
+          ],
+          "腹筋": [
+            ["クランチ", "b"], ["シットアップ", "b"], ["レッグレイズ", "b"],
+            ["ハンギングレッグレイズ", "b"], ["ハンギングニーレイズ", "b"],
+            ["アブローラー", "b"], ["ケーブルクランチ"], ["マシンクランチ"],
+            ["ロシアンツイスト", "b"], ["バイシクルクランチ", "b"], ["Vシット", "b"],
+            ["サイドベンド", "s"], ["ケーブルウッドチョップ", "s"], ["デッドバグ", "b"]
+          ],
+          "その他": [
+            ["パワークリーン"], ["ケトルベルスイング"], ["スラスター"],
+            ["バーピー", "b"], ["ボックスジャンプ", "b"], ["メディシンボールスラム"],
+            ["トルコ式ゲットアップ", "s"], ["ウィンドミル", "s"],
+            ["ネックフレクション"], ["ネックエクステンション"]
+          ]
         };
-        var PARTS = Object.keys(PRESETS);
-        // 自重が基本の種目（選ぶと重量欄が自動で「自重」になる。加重する場合は切り替え可能）
-        var BODYWEIGHT_PRESETS = ["腕立て伏せ", "懸垂", "ディップス", "クランチ", "レッグレイズ", "アブローラー"];
+        var PARTS = Object.keys(CATALOG);
+
+        function catalogEntry(name) {
+          for (var i = 0; i < PARTS.length; i++) {
+            var list = CATALOG[PARTS[i]];
+            for (var j = 0; j < list.length; j++) {
+              if (list[j][0] === name) return { part: PARTS[i], flags: list[j][1] || "" };
+            }
+          }
+          return null;
+        }
+        // 右だけ・左だけで行う種目かどうか
+        function isUnilateralExercise(name) {
+          var entry = catalogEntry(name);
+          return !!entry && entry.flags.indexOf("s") !== -1;
+        }
+        // 自重が基本の種目かどうか
+        function isBodyweightExercise(name) {
+          var entry = catalogEntry(name);
+          return !!entry && entry.flags.indexOf("b") !== -1;
+        }
+        function sideLabel(side) {
+          return side === "right" ? "右" : side === "left" ? "左" : "";
+        }
+        function exerciseDisplayName(name, side) {
+          var label = sideLabel(side);
+          return label ? name + "（" + label + "）" : name;
+        }
 
         var els = {
           timerValue: document.getElementById("timerValue"),
@@ -654,8 +830,14 @@
           recordDate: document.getElementById("recordDate"),
           part: document.getElementById("part"),
           exerciseSelect: document.getElementById("exerciseSelect"),
-          exerciseInput: document.getElementById("exerciseInput"),
-          exerciseToggle: document.getElementById("exerciseToggle"),
+          exerciseAddBtn: document.getElementById("exerciseAddBtn"),
+          addPanel: document.getElementById("addPanel"),
+          addPanelClose: document.getElementById("addPanelClose"),
+          candidateTitle: document.getElementById("candidateTitle"),
+          candidateList: document.getElementById("candidateList"),
+          sideField: document.getElementById("sideField"),
+          sideRight: document.getElementById("sideRight"),
+          sideLeft: document.getElementById("sideLeft"),
           todayStatus: document.getElementById("todayStatus"),
           weight: document.getElementById("weight"),
           weightLabel: document.getElementById("weightLabel"),
@@ -750,7 +932,45 @@
         var records = load(RECORDS_KEY, []);
         if (!Array.isArray(records)) records = [];
         var settings = load(SETTINGS_KEY, {});
-        var manualMode = false;
+
+        // 追加済みの種目（使う人が候補から選んだもの）。最初は空。
+        // ただし、すでに記録がある場合は、その記録の種目を追加済みとして引き継ぐ
+        // （記録も種目もそのまま残り、使っていない候補だけがリストから消える）。
+        function sanitizeMyExercises(list) {
+          var seen = {};
+          var result = [];
+          (Array.isArray(list) ? list : []).forEach(function (item) {
+            if (!item || typeof item !== "object") return;
+            var part = typeof item.part === "string" ? item.part : "";
+            var name = typeof item.exercise === "string" ? item.exercise.trim().slice(0, 100) : "";
+            if (PARTS.indexOf(part) === -1 || !name) return;
+            var key = part + "\u0000" + name;
+            if (seen[key]) return;
+            seen[key] = true;
+            result.push({ part: part, exercise: name });
+          });
+          return result;
+        }
+        var storedMyExercises = load(MY_EXERCISES_KEY, null);
+        var myExercises;
+        if (Array.isArray(storedMyExercises)) {
+          myExercises = sanitizeMyExercises(storedMyExercises);
+        } else {
+          myExercises = sanitizeMyExercises(records.map(function (r) {
+            return { part: r.part, exercise: r.exercise };
+          }));
+          save(MY_EXERCISES_KEY, myExercises);
+        }
+        function saveMyExercises() { save(MY_EXERCISES_KEY, myExercises); }
+        function isAddedExercise(part, name) {
+          return myExercises.some(function (item) {
+            return item.part === part && item.exercise === name;
+          });
+        }
+
+        var selectedSide = null; // "right" / "left" / null（片側種目のときだけ使う）
+        var sidePrefs = (settings && typeof settings.sidePrefs === "object" && settings.sidePrefs)
+          ? settings.sidePrefs : {}; // 種目ごとに最後に選んだ左右
         var bodyweightMode = false;
         var openDays = {}; // date -> true（展開中の日）
         var editingId = null; // 編集中のセットのid
@@ -815,34 +1035,77 @@
 
         /* ---------- 選択状態 ---------- */
         function currentExercise() {
-          return manualMode ? els.exerciseInput.value.trim() : els.exerciseSelect.value;
+          return els.exerciseSelect.value || "";
         }
         function saveSettings() {
-          save(SETTINGS_KEY, {
+          settings = {
             place: els.place.value,
             part: els.part.value,
             exercise: currentExercise(),
-            manual: manualMode,
+            side: selectedSide,
+            sidePrefs: sidePrefs,
             bodyweight: bodyweightMode
-          });
+          };
+          save(SETTINGS_KEY, settings);
         }
 
-        function customExercises(part) {
-          var seen = {};
-          var list = [];
+        // 種目の使用回数と直近の記録（よく使う種目を上に並べるため）
+        function exerciseUsage(part, name) {
+          var count = 0;
+          var last = 0;
           records.forEach(function (r) {
-            if (r.part === part && PRESETS[part].indexOf(r.exercise) === -1 && !seen[r.exercise]) {
-              seen[r.exercise] = true;
-              list.push(r.exercise);
+            if (r.part === part && r.exercise === name) {
+              count++;
+              if (r.ts > last) last = r.ts;
             }
           });
-          return list;
+          return { count: count, last: last };
+        }
+
+        // 追加済みの種目（選んだ部位のものだけ）。よく使う順に並べる。
+        function myExercisesForPart(part) {
+          return myExercises
+            .map(function (item, index) {
+              return { item: item, index: index, usage: exerciseUsage(item.part, item.exercise) };
+            })
+            .filter(function (entry) { return entry.item.part === part; })
+            .sort(function (a, b) {
+              if (b.usage.count !== a.usage.count) return b.usage.count - a.usage.count;
+              if (b.usage.last !== a.usage.last) return b.usage.last - a.usage.last;
+              return a.index - b.index;
+            })
+            .map(function (entry) { return entry.item.exercise; });
+        }
+
+        // 候補の一覧。過去に手入力などで記録した候補にない種目も、
+        // 記録があるものは候補に残して、再び追加できるようにする。
+        function candidateNames(part) {
+          var names = CATALOG[part].map(function (entry) { return entry[0]; });
+          var seen = {};
+          names.forEach(function (name) { seen[name] = true; });
+          records.forEach(function (r) {
+            if (r.part === part && !seen[r.exercise]) {
+              seen[r.exercise] = true;
+              names.push(r.exercise);
+            }
+          });
+          return names;
         }
 
         function fillExerciseOptions(preferred) {
           var part = els.part.value;
-          var options = PRESETS[part].concat(customExercises(part));
+          var options = myExercisesForPart(part);
           els.exerciseSelect.innerHTML = "";
+          if (!options.length) {
+            var placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = myExercises.length
+              ? "この部位の種目はまだありません"
+              : "まだ種目がありません";
+            placeholder.disabled = true;
+            placeholder.selected = true;
+            els.exerciseSelect.appendChild(placeholder);
+          }
           options.forEach(function (name) {
             var opt = document.createElement("option");
             opt.value = name;
@@ -851,18 +1114,147 @@
           });
           if (preferred && options.indexOf(preferred) !== -1) {
             els.exerciseSelect.value = preferred;
+          } else if (options.length) {
+            els.exerciseSelect.value = options[0];
           }
-          if (!options.length && !manualMode) setManualMode(true);
+          renderCandidates();
         }
 
-        function setManualMode(on) {
-          manualMode = on;
-          els.exerciseSelect.style.display = on ? "none" : "";
-          els.exerciseInput.style.display = on ? "" : "none";
-          els.exerciseToggle.textContent = on ? "リストに戻す" : "手入力に切替";
-          if (on && !els.exerciseInput.value) {
-            els.exerciseInput.value = els.exerciseSelect.value || "";
+        function renderCandidates() {
+          var part = els.part.value;
+          els.candidateTitle.textContent = part + "の候補";
+          els.candidateList.innerHTML = "";
+          candidateNames(part).forEach(function (name) {
+            var added = isAddedExercise(part, name);
+            var row = document.createElement("div");
+            row.className = "candidate-row";
+            var nameSpan = document.createElement("span");
+            nameSpan.className = "candidate-name";
+            nameSpan.textContent = name;
+            var tags = [];
+            if (isUnilateralExercise(name)) tags.push("片側ずつ");
+            if (isBodyweightExercise(name)) tags.push("自重");
+            if (!catalogEntry(name)) tags.push("記録にある種目");
+            if (tags.length) {
+              var tagSpan = document.createElement("span");
+              tagSpan.className = "candidate-tags";
+              tagSpan.textContent = tags.join("・");
+              nameSpan.appendChild(tagSpan);
+            }
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "candidate-btn" + (added ? " added" : "");
+            btn.textContent = added ? "外す" : "追加";
+            btn.setAttribute("aria-label", added
+              ? "「" + name + "」をリストから外す"
+              : "「" + name + "」を追加する");
+            btn.addEventListener("click", function () {
+              if (added) removeExercise(part, name);
+              else addExercise(part, name);
+            });
+            row.appendChild(nameSpan);
+            row.appendChild(btn);
+            els.candidateList.appendChild(row);
+          });
+        }
+
+        function setAddPanelOpen(open) {
+          els.addPanel.hidden = !open;
+          els.exerciseAddBtn.setAttribute("aria-expanded", open ? "true" : "false");
+          els.exerciseAddBtn.textContent = open ? "候補を閉じる" : "種目を追加";
+          if (open) renderCandidates();
+        }
+        els.exerciseAddBtn.addEventListener("click", function () {
+          setAddPanelOpen(els.addPanel.hidden);
+        });
+        els.addPanelClose.addEventListener("click", function () {
+          setAddPanelOpen(false);
+        });
+
+        function addExercise(part, name) {
+          if (!isAddedExercise(part, name)) {
+            myExercises.push({ part: part, exercise: name });
+            saveMyExercises();
           }
+          fillExerciseOptions(name);
+          onExerciseChanged(true);
+          showToast("「" + name + "」を追加しました");
+        }
+
+        function removeExercise(part, name) {
+          var wasSelected = els.part.value === part && currentExercise() === name;
+          myExercises = myExercises.filter(function (item) {
+            return !(item.part === part && item.exercise === name);
+          });
+          saveMyExercises();
+          if (wasSelected) {
+            fillExerciseOptions();
+            onExerciseChanged(true);
+          } else {
+            renderCandidates();
+          }
+          showToast("「" + name + "」をリストから外しました");
+        }
+
+        /* ---------- 左右（片側種目のときだけ） ---------- */
+        function renderSideField() {
+          var unilateral = isUnilateralExercise(currentExercise());
+          els.sideField.hidden = !unilateral;
+          els.sideRight.setAttribute("aria-pressed", selectedSide === "right" ? "true" : "false");
+          els.sideLeft.setAttribute("aria-pressed", selectedSide === "left" ? "true" : "false");
+        }
+
+        // 種目を選び直したときの左右：前回やった側を引き継ぐ。
+        // まだどちらもやっていない場合は未選択にして、選んでもらう。
+        function determineSide() {
+          var exercise = currentExercise();
+          if (!isUnilateralExercise(exercise)) {
+            selectedSide = null;
+          } else {
+            var sided = records.filter(function (r) {
+              return r.exercise === exercise && (r.side === "right" || r.side === "left");
+            }).sort(function (a, b) { return a.ts - b.ts; });
+            if (sided.length) {
+              selectedSide = sided[sided.length - 1].side;
+              sidePrefs[exercise] = selectedSide;
+            } else if (sidePrefs[exercise] === "right" || sidePrefs[exercise] === "left") {
+              selectedSide = sidePrefs[exercise];
+            } else if (settings.exercise === exercise &&
+                (settings.side === "right" || settings.side === "left")) {
+              selectedSide = settings.side;
+            } else {
+              selectedSide = null;
+            }
+          }
+          renderSideField();
+        }
+
+        // 記録が、今選んでいる種目・左右に合うかどうか。
+        // 左右が未選択のときは、右も左も（左右のない過去の記録も）含める。
+        function matchesSide(record, exercise, side) {
+          if (!isUnilateralExercise(exercise) || !side) return true;
+          return record.side === side;
+        }
+
+        function chooseSide(side) {
+          selectedSide = side;
+          if (currentExercise()) sidePrefs[currentExercise()] = side;
+          renderSideField();
+          clearError();
+          // その側の前回の重量・回数があれば入れる。なければ今の入力を残す。
+          autofillFromPrevious(false);
+          saveSettings();
+          renderPrevAndToday();
+        }
+        els.sideRight.addEventListener("click", function () { chooseSide("right"); });
+        els.sideLeft.addEventListener("click", function () { chooseSide("left"); });
+
+        // 種目が変わったときの共通処理（左右・自動入力・表示の更新）
+        function onExerciseChanged(clearIfNone) {
+          determineSide();
+          autofillFromPrevious(clearIfNone);
+          saveSettings();
+          renderPrevAndToday();
         }
 
         function setBodyweightMode(on) {
@@ -882,7 +1274,7 @@
             var latest = past.reduce(function (top, r) { return r.ts >= top.ts ? r : top; }, past[0]);
             setBodyweightMode(isBodyweight(latest));
           } else {
-            setBodyweightMode(BODYWEIGHT_PRESETS.indexOf(exercise) !== -1);
+            setBodyweightMode(isBodyweightExercise(exercise));
           }
         }
 
@@ -892,22 +1284,37 @@
         function previousSetFor(exercise) {
           if (!exercise) return null;
           var date = selectedDate();
+          function pick(mains) {
+            var sameDay = mains.filter(function (r) { return r.date === date; });
+            if (sameDay.length) return sameDay[sameDay.length - 1];
+            var before = mains.filter(function (r) { return r.date < date; });
+            if (before.length) {
+              var prevDate = before.reduce(function (max, r) { return r.date > max ? r.date : max; }, "");
+              return before.filter(function (r) { return r.date === prevDate; })[0];
+            }
+            if (mains.length) {
+              var firstDate = mains[0].date;
+              return mains.filter(function (r) { return r.date === firstDate; })[0];
+            }
+            return null;
+          }
+          // 片側種目は、選んでいる側の記録から自動入力する
           var mains = records.filter(function (r) {
-            return r.exercise === exercise && !r.warmup;
+            return r.exercise === exercise && !r.warmup && matchesSide(r, exercise, selectedSide);
           }).sort(function (a, b) { return a.ts - b.ts; });
-          var sameDay = mains.filter(function (r) { return r.date === date; });
-          if (sameDay.length) return sameDay[sameDay.length - 1];
-          var before = mains.filter(function (r) { return r.date < date; });
-          if (before.length) {
-            var prevDate = before.reduce(function (max, r) { return r.date > max ? r.date : max; }, "");
-            return before.filter(function (r) { return r.date === prevDate; })[0];
+          var found = pick(mains);
+          if (found) return found;
+          // その側の記録がなく、左右のない過去の記録がある場合は、それを目安にする
+          if (isUnilateralExercise(exercise) && selectedSide) {
+            var legacy = records.filter(function (r) {
+              return r.exercise === exercise && !r.warmup && !r.side;
+            }).sort(function (a, b) { return a.ts - b.ts; });
+            found = pick(legacy);
+            if (found) return found;
           }
-          if (mains.length) {
-            var firstDate = mains[0].date;
-            return mains.filter(function (r) { return r.date === firstDate; })[0];
-          }
-          var any = records.filter(function (r) { return r.exercise === exercise; })
-            .sort(function (a, b) { return a.ts - b.ts; });
+          var any = records.filter(function (r) {
+            return r.exercise === exercise && matchesSide(r, exercise, selectedSide);
+          }).sort(function (a, b) { return a.ts - b.ts; });
           return any.length ? any[any.length - 1] : null;
         }
 
@@ -982,6 +1389,7 @@
             del.addEventListener("click", function () {
               records = records.filter(function (r) { return r.id !== record.id; });
               save(RECORDS_KEY, records);
+              fillExerciseOptions(currentExercise());
               renderAll();
               showToast("セットを削除しました");
             });
@@ -1080,6 +1488,36 @@
           row2.appendChild(warmupField);
           form.appendChild(row2);
 
+          // 片側種目のときだけ、左右も直せるようにする
+          var editSide = (record.side === "right" || record.side === "left") ? record.side : null;
+          if (isUnilateralExercise(record.exercise)) {
+            var sideWrap = document.createElement("div");
+            sideWrap.className = "edit-side";
+            var sideHead = headWithLabel("左右");
+            sideWrap.appendChild(sideHead.head);
+            var segmented = document.createElement("div");
+            segmented.className = "segmented";
+            segmented.setAttribute("role", "group");
+            segmented.setAttribute("aria-label", "左右");
+            var sideButtons = {};
+            ["right", "left"].forEach(function (side) {
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "side-btn";
+              btn.textContent = sideLabel(side);
+              btn.setAttribute("aria-pressed", editSide === side ? "true" : "false");
+              btn.addEventListener("click", function () {
+                editSide = side;
+                sideButtons.right.setAttribute("aria-pressed", editSide === "right" ? "true" : "false");
+                sideButtons.left.setAttribute("aria-pressed", editSide === "left" ? "true" : "false");
+              });
+              sideButtons[side] = btn;
+              segmented.appendChild(btn);
+            });
+            sideWrap.appendChild(segmented);
+            form.appendChild(sideWrap);
+          }
+
           var error = document.createElement("p");
           error.className = "edit-error";
           error.setAttribute("role", "alert");
@@ -1155,6 +1593,7 @@
             record.reps = reps;
             record.bodyweight = bw;
             record.warmup = warmupInput.checked;
+            if (isUnilateralExercise(record.exercise)) record.side = editSide;
             if (dateChanged) {
               record.date = date;
               var sameDay = records.filter(function (r) {
@@ -1167,6 +1606,7 @@
             save(RECORDS_KEY, records);
             editingId = null;
             openDays[record.date] = true;
+            fillExerciseOptions(currentExercise());
             renderAll();
             showToast("記録を修正しました");
           });
@@ -1192,11 +1632,13 @@
         /* ---------- 前回の記録・本日の状況 ---------- */
         function renderPrevAndToday() {
           var exercise = currentExercise();
+          var displayName = exerciseDisplayName(exercise, selectedSide);
           var selected = selectedDate();
           var today = todayKey();
 
           var prev = records.filter(function (r) {
-            return r.exercise === exercise && r.date < selected;
+            return r.exercise === exercise && r.date < selected &&
+              matchesSide(r, exercise, selectedSide);
           });
           if (exercise && prev.length) {
             var prevDate = prev.reduce(function (max, r) { return r.date > max ? r.date : max; }, "");
@@ -1211,30 +1653,40 @@
             var note = document.createElement("p");
             note.className = "empty-note";
             note.textContent = exercise
-              ? "「" + exercise + "」の前回の記録はまだありません。"
-              : "種目を選ぶと、前回の記録がここに表示されます。";
+              ? "「" + displayName + "」の前回の記録はまだありません。"
+              : "種目を追加して選ぶと、前回の記録がここに表示されます。";
             els.prevBody.appendChild(note);
           }
 
-          var selectedSets = records.filter(function (r) {
-            return r.exercise === exercise && r.date === selected;
-          });
-          var mainDone = selectedSets.filter(function (r) { return !r.warmup; }).length;
-          var warmDone = selectedSets.filter(function (r) { return r.warmup; }).length;
-          els.todayStatus.textContent =
-            (selected === today ? "本日" : formatDate(selected)) +
-            ": メイン " + (mainDone + 1) + "セット目（W-up: " + warmDone + "セット）";
-          els.recordBtn.textContent = selected === today
-            ? "セットを記録 & レスト開始"
-            : formatDate(selected) + "にセットを記録";
+          if (!exercise) {
+            els.todayStatus.textContent = myExercises.length
+              ? "この部位の種目を「種目を追加」から選んでください。"
+              : "「種目を追加」から、やる種目を選んでください。";
+            els.recordBtn.disabled = true;
+            els.recordBtn.textContent = "種目を追加してください";
+          } else {
+            var selectedSets = records.filter(function (r) {
+              return r.exercise === exercise && r.date === selected &&
+                matchesSide(r, exercise, selectedSide);
+            });
+            var mainDone = selectedSets.filter(function (r) { return !r.warmup; }).length;
+            var warmDone = selectedSets.filter(function (r) { return r.warmup; }).length;
+            els.todayStatus.textContent =
+              (selected === today ? "本日" : formatDate(selected)) +
+              ": メイン " + (mainDone + 1) + "セット目（W-up: " + warmDone + "セット）";
+            els.recordBtn.disabled = false;
+            els.recordBtn.textContent = selected === today
+              ? "セットを記録 & レスト開始"
+              : formatDate(selected) + "にセットを記録";
+          }
 
           renderBestAndChart(exercise);
         }
 
         /* ---------- 自己ベスト・1RM推移グラフ ---------- */
-        function mainSetsFor(exercise) {
+        function mainSetsFor(exercise, side) {
           return records.filter(function (r) {
-            return r.exercise === exercise && !r.warmup;
+            return r.exercise === exercise && !r.warmup && matchesSide(r, exercise, side);
           });
         }
 
@@ -1245,12 +1697,13 @@
         }
 
         function renderBestAndChart(exercise) {
-          els.chartExercise.textContent = exercise || "";
+          var displayName = exerciseDisplayName(exercise, selectedSide);
+          els.chartExercise.textContent = displayName || "";
           els.bestBody.innerHTML = "";
           els.chartBody.innerHTML = "";
           els.chartNote.textContent = "";
 
-          var sets = exercise ? mainSetsFor(exercise) : [];
+          var sets = exercise ? mainSetsFor(exercise, selectedSide) : [];
           var weightedSets = sets.filter(function (r) { return !isBodyweight(r); });
           var bodyweightSets = sets.filter(function (r) { return isBodyweight(r); });
           var useRepsChart = !weightedSets.length && bodyweightSets.length > 0;
@@ -1262,8 +1715,8 @@
             var note = document.createElement("p");
             note.className = "empty-note";
             note.textContent = exercise
-              ? "「" + exercise + "」のメインセットの記録がまだありません。記録すると自己ベストと推移が表示されます。"
-              : "種目を選ぶと、自己ベストと推移がここに表示されます。";
+              ? "「" + displayName + "」のメインセットの記録がまだありません。記録すると自己ベストと推移が表示されます。"
+              : "種目を追加して選ぶと、自己ベストと推移がここに表示されます。";
             els.bestBody.appendChild(note);
             return;
           }
@@ -1342,7 +1795,7 @@
           var svg = svgEl("svg", {
             viewBox: "0 0 " + W + " " + H,
             role: "img",
-            "aria-label": exercise + (useRepsChart ? "の最大回数の推移グラフ" : "の推定1RMの推移グラフ")
+            "aria-label": displayName + (useRepsChart ? "の最大回数の推移グラフ" : "の推定1RMの推移グラフ")
           });
 
           // 横グリッドとy軸ラベル（4本）
@@ -1447,15 +1900,16 @@
         });
 
         els.exportBtn.addEventListener("click", function () {
-          if (!records.length) {
-            showBackupStatus("まだ記録がないので、書き出すものがありません。", true);
+          if (!records.length && !myExercises.length) {
+            showBackupStatus("まだ記録も種目もないので、書き出すものがありません。", true);
             return;
           }
           var payload = {
             app: "workout",
-            version: 1,
+            version: 2,
             exportedAt: new Date().toISOString(),
-            records: records
+            records: records,
+            myExercises: myExercises
           };
           var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
           var url = URL.createObjectURL(blob);
@@ -1468,7 +1922,7 @@
           setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
           save(LAST_EXPORT_KEY, Date.now());
           renderBackupReminder();
-          showBackupStatus(records.length + "件の記録をファイルに書き出しました。大切な場所に保存しておいてください。", false);
+          showBackupStatus(records.length + "件の記録と" + myExercises.length + "種目をファイルに書き出しました。大切な場所に保存しておいてください。", false);
         });
 
         function sanitizeRecord(raw) {
@@ -1487,11 +1941,13 @@
           var place = typeof raw.place === "string" ? raw.place.slice(0, 100) : "";
           var warmup = !!raw.warmup;
           var bodyweight = !!raw.bodyweight || weight === 0;
+          var side = (raw.side === "right" || raw.side === "left") ? raw.side : null;
           var id = typeof raw.id === "string" && raw.id ? raw.id
-            : "imported-" + [date, ts, part, exercise, weight, reps, warmup ? 1 : 0, bodyweight ? 1 : 0].join("-");
+            : "imported-" + [date, ts, part, exercise, side || "", weight, reps, warmup ? 1 : 0, bodyweight ? 1 : 0].join("-");
           return {
             id: id, date: date, ts: ts, place: place, part: part,
-            exercise: exercise, weight: weight, reps: reps, warmup: warmup, bodyweight: bodyweight
+            exercise: exercise, side: side, weight: weight, reps: reps,
+            warmup: warmup, bodyweight: bodyweight
           };
         }
 
@@ -1510,7 +1966,9 @@
               return;
             }
             var list = Array.isArray(data) ? data
-              : (data && Array.isArray(data.records) ? data.records : null);
+              : (data && (Array.isArray(data.records) || Array.isArray(data.myExercises))
+                  ? (Array.isArray(data.records) ? data.records : [])
+                  : null);
             if (!list) {
               showBackupStatus("このファイルは読み込めませんでした。書き出したバックアップファイルを選んでください。", true);
               return;
@@ -1518,17 +1976,39 @@
             var known = {};
             records.forEach(function (r) { known[r.id] = true; });
             var added = 0, skipped = 0;
+            var importedExercises = sanitizeMyExercises(
+              data && !Array.isArray(data) ? data.myExercises : []
+            );
             list.forEach(function (raw) {
               var rec = sanitizeRecord(raw);
-              if (!rec || known[rec.id]) { skipped++; return; }
+              if (!rec) { skipped++; return; }
+              // 読み込んだ記録の種目は、リストにも入れてそのまま使えるようにする
+              importedExercises.push({ part: rec.part, exercise: rec.exercise });
+              if (known[rec.id]) { skipped++; return; }
               known[rec.id] = true;
               records.push(rec);
               added++;
             });
-            if (added) {
+            var exercisesAdded = 0;
+            sanitizeMyExercises(importedExercises).forEach(function (item) {
+              if (!isAddedExercise(item.part, item.exercise)) {
+                myExercises.push(item);
+                exercisesAdded++;
+              }
+            });
+            if (added || exercisesAdded) {
               records.sort(function (a, b) { return a.ts - b.ts; });
               save(RECORDS_KEY, records);
-              fillExerciseOptions(currentExercise());
+              saveMyExercises();
+              var prevExercise = currentExercise();
+              var prevSide = selectedSide;
+              fillExerciseOptions(prevExercise);
+              if (currentExercise() === prevExercise && prevSide) {
+                selectedSide = prevSide;
+                renderSideField();
+              } else {
+                determineSide();
+              }
               // 欄が空のときだけ、読み込んだ記録から自動入力する
               if (els.weight.value || els.reps.value || !autofillFromPrevious(false)) {
                 applyDefaultBodyweight();
@@ -1544,10 +2024,11 @@
             }
             showBackupStatus(
               added + "件の記録を読み込みました。" +
+              (exercisesAdded ? exercisesAdded + "種目をリストに追加しました。" : "") +
               (skipped ? "（すでにあった記録など" + skipped + "件は追加していません）" : ""),
-              added === 0
+              added === 0 && exercisesAdded === 0
             );
-            if (added) showToast("記録を読み込みました");
+            if (added || exercisesAdded) showToast("記録を読み込みました");
           };
           reader.onerror = function () {
             showBackupStatus("ファイルを読み込めませんでした。もう一度試してください。", true);
@@ -1610,9 +2091,9 @@
             var groups = [];
             var groupMap = {};
             dayRecords.forEach(function (r) {
-              var key = r.part + " " + r.exercise + " " + (r.place || "");
+              var key = r.part + "\u0000" + r.exercise + "\u0000" + (r.side || "") + "\u0000" + (r.place || "");
               if (!groupMap[key]) {
-                groupMap[key] = { part: r.part, exercise: r.exercise, place: r.place, sets: [] };
+                groupMap[key] = { part: r.part, exercise: r.exercise, side: r.side, place: r.place, sets: [] };
                 groups.push(groupMap[key]);
               }
               groupMap[key].sets.push(r);
@@ -1622,7 +2103,7 @@
               group.className = "exercise-group";
               var name = document.createElement("div");
               name.className = "exercise-name";
-              name.textContent = g.exercise;
+              name.textContent = exerciseDisplayName(g.exercise, g.side);
               var meta = document.createElement("span");
               meta.className = "meta";
               meta.textContent = g.place ? g.part + "・" + g.place : g.part;
@@ -1676,7 +2157,16 @@
           var exercise = currentExercise();
           var weight = bodyweightMode ? 0 : parseFloat(els.weight.value);
           var reps = parseInt(els.reps.value, 10);
-          if (!exercise) { showError("種目名を入力してください。"); els.exerciseInput.focus(); return; }
+          if (!exercise) {
+            showError("「種目を追加」から種目を選んでください。");
+            setAddPanelOpen(true);
+            return;
+          }
+          if (isUnilateralExercise(exercise) && !selectedSide) {
+            showError("右か左を選んでください。");
+            els.sideRight.focus();
+            return;
+          }
           if (!bodyweightMode && (isNaN(weight) || weight <= 0)) {
             showError("重量を入力してください（自重の種目は「自重にする」を押してください）。");
             els.weight.focus();
@@ -1701,12 +2191,13 @@
             place: els.place.value.trim(),
             part: els.part.value,
             exercise: exercise,
+            side: isUnilateralExercise(exercise) ? selectedSide : null,
             weight: weight,
             reps: reps,
             warmup: els.warmup.checked,
             bodyweight: bodyweightMode
           };
-          var prevSets = mainSetsFor(exercise).filter(function (r) {
+          var prevSets = mainSetsFor(exercise, record.side).filter(function (r) {
             return r.date <= date;
           });
           var prevWeighted = prevSets.filter(function (r) { return !isBodyweight(r); });
@@ -1732,6 +2223,8 @@
           setBodyweightMode(record.bodyweight);
           els.weight.value = record.bodyweight ? "" : fmtNum(record.weight);
           els.reps.value = record.reps;
+          // 使用回数が増えた分、よく使う順に並び替える（選んでいる種目はそのまま）
+          fillExerciseOptions(exercise);
           renderAll();
 
           var isToday = date === todayKey();
@@ -1766,50 +2259,13 @@
           else { els.reps.focus(); }
         });
         els.part.addEventListener("change", function () {
-          setManualMode(false);
-          els.exerciseInput.value = "";
           fillExerciseOptions();
-          autofillFromPrevious(true);
-          saveSettings();
-          renderPrevAndToday();
+          onExerciseChanged(true);
         });
         els.exerciseSelect.addEventListener("change", function () {
-          autofillFromPrevious(true);
-          saveSettings();
-          renderPrevAndToday();
-        });
-        els.exerciseInput.addEventListener("input", renderPrevAndToday);
-        // 手入力は入力が確定したときにだけ自動入力する（打っている途中で欄を書き換えない。
-        // 履歴がない新しい種目では、すでに入れた数字を消さない）
-        els.exerciseInput.addEventListener("change", function () {
-          if (!autofillFromPrevious(false) &&
-              BODYWEIGHT_PRESETS.indexOf(currentExercise()) !== -1 && !els.weight.value) {
-            setBodyweightMode(true);
-          }
-          saveSettings();
-          renderPrevAndToday();
+          onExerciseChanged(true);
         });
         els.place.addEventListener("change", saveSettings);
-        els.exerciseToggle.addEventListener("click", function () {
-          if (manualMode) {
-            var typed = els.exerciseInput.value.trim();
-            setManualMode(false);
-            fillExerciseOptions(typed);
-            if (els.exerciseSelect.value !== typed && typed) {
-              // リストにない種目は手入力のままにする
-              setManualMode(true);
-              showToast("「" + typed + "」はリストにないので手入力のままにしました");
-              return;
-            }
-            if (!autofillFromPrevious(false)) applyDefaultBodyweight();
-          } else {
-            setManualMode(true);
-            els.exerciseInput.focus();
-            els.exerciseInput.select();
-          }
-          saveSettings();
-          renderPrevAndToday();
-        });
 
         /* ---------- 初期化 ---------- */
         PARTS.forEach(function (part) {
@@ -1823,13 +2279,13 @@
         if (settings.place) els.place.value = settings.place;
         els.part.value = PARTS.indexOf(settings.part) !== -1 ? settings.part : "胸";
         fillExerciseOptions(settings.exercise);
-        if (settings.manual && settings.exercise) {
-          els.exerciseInput.value = settings.exercise;
-          setManualMode(true);
-        }
+        determineSide();
+        // 種目がまだ1つもないときは、候補を開いた状態で始める
+        if (!myExercises.length) setAddPanelOpen(true);
         // 開いたときも、前回の重量・回数が入った状態で始める
         if (!autofillFromPrevious(false)) {
-          if (typeof settings.bodyweight === "boolean") {
+          if (currentExercise() && typeof settings.bodyweight === "boolean" &&
+              settings.exercise === currentExercise()) {
             setBodyweightMode(settings.bodyweight);
           } else {
             applyDefaultBodyweight();
