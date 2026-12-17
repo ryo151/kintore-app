@@ -1032,9 +1032,27 @@
         function showPrivateWarning() {
           els.privateWarning.classList.add("show");
         }
-        // プライベートタブでは保存できない、または保存できる容量が極端に小さいことがある。
-        // 確実には判定できないため、可能性がある場合に小さく警告する。
+        // iPhone・iPad・MacのSafari系ブラウザかどうか。
+        // iPadはMacとして名乗ることがあるため、タッチできるMacも含める。
+        function isAppleWebKit() {
+          var nav = window.navigator || {};
+          var ua = nav.userAgent || "";
+          var iOSDevice = /iPhone|iPad|iPod/.test(ua) ||
+            (nav.platform === "MacIntel" && nav.maxTouchPoints > 1);
+          var safari = /Safari/.test(ua) &&
+            !/Chrome|Chromium|CriOS|Edg|OPR|FxiOS|Android/.test(ua);
+          return iOSDevice || safari;
+        }
+        // プライベートタブの判定。確実に判定できる方法はないため、
+        // 「タブを閉じると記録が消える」可能性がある信号をいくつか合わせて見る。
+        // 最近のiPhone Safariのプライベートタブでは、開いている間は
+        // localStorageに書けてしまい（閉じたときに消える）、保存容量も
+        // 小さく報告されないため、その2つだけでは見分けられない。
+        // 一方でCache StorageやService Worker、OPFS、IndexedDBは
+        // プライベートタブでは使えない・失敗することが多いので、それも見る。
         function checkPrivateTab() {
+          var apple = isAppleWebKit();
+          var secure = !!window.isSecureContext;
           try {
             var testKey = "__workout-storage-test__";
             localStorage.setItem(testKey, "1");
@@ -1045,12 +1063,67 @@
             showPrivateWarning();
             return;
           }
-          if (navigator.storage && navigator.storage.estimate) {
-            navigator.storage.estimate().then(function (est) {
-              if (est && typeof est.quota === "number" && est.quota < 150 * 1024 * 1024) {
+          // Safari系の通常タブ（https）ではCache StorageとService Workerが
+          // 必ず使える。どちらか欠けていればプライベートタブの可能性が高い。
+          // httpやファイルで開いた場合は通常タブでも使えないため判定しない。
+          if (apple && secure) {
+            try {
+              if (!window.caches || !navigator.serviceWorker) {
                 showPrivateWarning();
+                return;
               }
-            }).catch(function () { /* 判定できない場合は警告しない */ });
+            } catch (e) {
+              showPrivateWarning();
+              return;
+            }
+          }
+          // Cache Storageを開けない場合も、保存が一時的な可能性が高い。
+          if (secure && window.caches && window.caches.open) {
+            var cacheName = "__workout-private-check__" + Date.now();
+            window.caches.open(cacheName).then(function () {
+              return window.caches.delete(cacheName);
+            }).catch(function () { showPrivateWarning(); });
+          }
+          // OPFS（ブラウザ内のファイル置き場）。Safari系の通常タブでは
+          // 開けるが、プライベートタブでは失敗することがある。
+          if (apple && secure && navigator.storage && navigator.storage.getDirectory) {
+            navigator.storage.getDirectory().catch(function () {
+              showPrivateWarning();
+            });
+          }
+          // IndexedDBはプライベートタブ（特にFirefoxや古いSafari）で
+          // 開くこと自体が失敗することがある。開けたらすぐ消す。
+          if (window.indexedDB && window.indexedDB.open) {
+            try {
+              var dbName = "__workout-private-check__";
+              var request = window.indexedDB.open(dbName);
+              request.onerror = function () { showPrivateWarning(); };
+              request.onsuccess = function () {
+                try { request.result.close(); } catch (e) { /* 閉じられなくてもよい */ }
+                try { window.indexedDB.deleteDatabase(dbName); } catch (e) { /* 消せなくてもよい */ }
+              };
+            } catch (e) {
+              showPrivateWarning();
+            }
+          }
+          // 保存できる容量が極端に小さい場合（Chromeのシークレットなど）や、
+          // Safari系で容量の確認自体ができない・失敗する場合も警告する。
+          // Safari系の通常タブでは容量は大きく報告されるため、しきい値を高めにする。
+          try {
+            if (navigator.storage && navigator.storage.estimate) {
+              navigator.storage.estimate().then(function (est) {
+                var limit = apple ? 512 * 1024 * 1024 : 150 * 1024 * 1024;
+                if (est && typeof est.quota === "number" && est.quota < limit) {
+                  showPrivateWarning();
+                }
+              }).catch(function () {
+                if (apple && secure) showPrivateWarning();
+              });
+            } else if (apple && secure) {
+              showPrivateWarning();
+            }
+          } catch (e) {
+            if (apple && secure) showPrivateWarning();
           }
         }
 
