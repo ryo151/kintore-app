@@ -651,15 +651,23 @@
           }
         }
 
-        // ホーム画面への追加案内は、初めて開いたときに一度だけ小さく出す。
-        // 閉じたら二度と出さず、すでにホーム画面から開いている場合も出さない。
+        // ホーム画面への追加案内は、スマホで初めて開いたときに一度だけ小さく出す。
+        // PCでは表示せず、閉じたら二度と出さず、すでにホーム画面から開いている場合も出さない。
+        function isSmartphone() {
+          var nav = window.navigator || {};
+          if (nav.userAgentData && typeof nav.userAgentData.mobile === "boolean") {
+            return nav.userAgentData.mobile;
+          }
+          return /Android.*Mobile|iPhone|iPod|Windows Phone|webOS|BlackBerry|IEMobile|Opera Mini/i
+            .test(nav.userAgent || "");
+        }
         function isStandalone() {
           if (window.navigator && window.navigator.standalone === true) return true;
           return !!(window.matchMedia &&
             window.matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)").matches);
         }
         function renderHomeHint() {
-          if (isStandalone() || load(HOME_HINT_KEY, false)) {
+          if (!isSmartphone() || isStandalone() || load(HOME_HINT_KEY, false)) {
             els.homeHint.classList.remove("show");
             return;
           }
