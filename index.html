@@ -628,6 +628,44 @@
           }
         }
 
+        // 自動入力の元になるセット：今日の直近のメインセットがあればそれ、
+        // なければ前回やった日の最初のメインセット（メインがなければ直近の記録）
+        function previousSetFor(exercise) {
+          if (!exercise) return null;
+          var mains = records.filter(function (r) {
+            return r.exercise === exercise && !r.warmup;
+          }).sort(function (a, b) { return a.ts - b.ts; });
+          var todays = mains.filter(function (r) { return r.date === todayKey(); });
+          if (todays.length) return todays[todays.length - 1];
+          if (mains.length) {
+            var prevDate = mains.reduce(function (max, r) { return r.date > max ? r.date : max; }, "");
+            return mains.filter(function (r) { return r.date === prevDate; })[0];
+          }
+          var any = records.filter(function (r) { return r.exercise === exercise; })
+            .sort(function (a, b) { return a.ts - b.ts; });
+          return any.length ? any[any.length - 1] : null;
+        }
+
+        // 種目を選んだとき、前回の重量・回数を入力欄に入れておく。
+        // 履歴がない種目では、clearIfNone のときだけ欄を空にする（前の種目の数字を残さない）
+        function autofillFromPrevious(clearIfNone) {
+          var source = previousSetFor(currentExercise());
+          if (!source) {
+            if (clearIfNone) {
+              applyDefaultBodyweight();
+              els.weight.value = "";
+              els.reps.value = "";
+              clearError();
+            }
+            return false;
+          }
+          setBodyweightMode(isBodyweight(source));
+          els.weight.value = isBodyweight(source) ? "" : fmtNum(source.weight);
+          els.reps.value = source.reps;
+          clearError();
+          return true;
+        }
+
         /* ---------- セット表示 ---------- */
         function chipEl(record, mainIndex, deletable) {
           var chip = document.createElement("span");
@@ -988,7 +1026,10 @@
               records.sort(function (a, b) { return a.ts - b.ts; });
               save(RECORDS_KEY, records);
               fillExerciseOptions(currentExercise());
-              applyDefaultBodyweight();
+              // 欄が空のときだけ、読み込んだ記録から自動入力する
+              if (els.weight.value || els.reps.value || !autofillFromPrevious(false)) {
+                applyDefaultBodyweight();
+              }
               saveSettings();
               renderAll();
             }
@@ -1186,16 +1227,26 @@
           setManualMode(false);
           els.exerciseInput.value = "";
           fillExerciseOptions();
-          applyDefaultBodyweight();
+          autofillFromPrevious(true);
           saveSettings();
           renderPrevAndToday();
         });
         els.exerciseSelect.addEventListener("change", function () {
-          applyDefaultBodyweight();
+          autofillFromPrevious(true);
           saveSettings();
           renderPrevAndToday();
         });
         els.exerciseInput.addEventListener("input", renderPrevAndToday);
+        // 手入力は入力が確定したときにだけ自動入力する（打っている途中で欄を書き換えない。
+        // 履歴がない新しい種目では、すでに入れた数字を消さない）
+        els.exerciseInput.addEventListener("change", function () {
+          if (!autofillFromPrevious(false) &&
+              BODYWEIGHT_PRESETS.indexOf(currentExercise()) !== -1 && !els.weight.value) {
+            setBodyweightMode(true);
+          }
+          saveSettings();
+          renderPrevAndToday();
+        });
         els.place.addEventListener("change", saveSettings);
         els.exerciseToggle.addEventListener("click", function () {
           if (manualMode) {
@@ -1208,7 +1259,7 @@
               showToast("「" + typed + "」はリストにないので手入力のままにしました");
               return;
             }
-            applyDefaultBodyweight();
+            if (!autofillFromPrevious(false)) applyDefaultBodyweight();
           } else {
             setManualMode(true);
             els.exerciseInput.focus();
@@ -1232,10 +1283,13 @@
           els.exerciseInput.value = settings.exercise;
           setManualMode(true);
         }
-        if (typeof settings.bodyweight === "boolean") {
-          setBodyweightMode(settings.bodyweight);
-        } else {
-          applyDefaultBodyweight();
+        // 開いたときも、前回の重量・回数が入った状態で始める
+        if (!autofillFromPrevious(false)) {
+          if (typeof settings.bodyweight === "boolean") {
+            setBodyweightMode(settings.bodyweight);
+          } else {
+            applyDefaultBodyweight();
+          }
         }
         renderTimer();
         renderAll();
