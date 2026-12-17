@@ -283,6 +283,16 @@
       }
       .add-panel-title { color: var(--green); font-weight: 800; font-size: 1rem; }
       .add-panel-note { color: var(--muted); font-size: .9rem; line-height: 1.6; margin: 8px 0 6px; }
+      .candidate-search { margin: 14px 0 2px; }
+      #candidateSearch { background: #1e1e1e; }
+      .candidate-empty {
+        color: var(--muted);
+        font-size: .95rem;
+        line-height: 1.6;
+        margin: 0;
+        padding: 14px 0 10px;
+        border-top: 1px solid #3a3a3a;
+      }
       .candidate-row {
         display: flex;
         justify-content: space-between;
@@ -291,7 +301,7 @@
         padding: 9px 0;
         border-top: 1px solid #3a3a3a;
       }
-      .candidate-name { font-weight: 700; font-size: .98rem; }
+      .candidate-name { font-weight: 700; font-size: .98rem; min-width: 0; overflow-wrap: anywhere; }
       .candidate-tags { color: var(--faint); font-size: .82rem; font-weight: 400; margin-left: 8px; white-space: nowrap; }
       .candidate-btn {
         flex: none;
@@ -604,7 +614,11 @@
             <span class="add-panel-title" id="candidateTitle">候補</span>
             <button type="button" class="toggle-btn" id="addPanelClose">閉じる</button>
           </div>
-          <p class="add-panel-note">やる種目だけ追加してください。部位を変えると候補も切り替わります。追加した種目を外しても、過去の記録は消えません。</p>
+          <div class="candidate-search">
+            <label class="field-label" for="candidateSearch">種目名で絞り込む</label>
+            <input type="text" id="candidateSearch" placeholder="例: ベンチ、スクワット、懸垂" autocomplete="off" enterkeyhint="search" />
+          </div>
+          <p class="add-panel-note">やる種目だけ追加してください。入力すると部位を問わず候補が出ます。追加した種目を外しても、過去の記録は消えません。</p>
           <div id="candidateList"></div>
         </div>
 
@@ -628,7 +642,7 @@
             <div class="bw-display" id="weightBodyweight" style="display:none" aria-label="重量は自重">自重</div>
           </div>
           <div class="field">
-            <div class="exercise-head"><label class="field-label" for="reps">回数 (Reps)</label></div>
+            <div class="exercise-head"><label class="field-label" for="reps" id="repsLabel">回数 (Reps)</label></div>
             <input type="number" id="reps" placeholder="10" min="1" step="1" inputmode="numeric" />
           </div>
         </div>
@@ -682,13 +696,16 @@
             <dd>プライベートタブ（シークレットモード）では、タブを閉じた時点で記録が消えてしまいます。いつものタブで開くか、下の方法でホーム画面に追加してから使ってください。消える可能性があるときは、画面の上に注意が表示されます。</dd>
 
             <dt>種目はどうやって追加しますか？</dt>
-            <dd>最初は種目が入っていません。部位を選んで「種目を追加」を押し、候補の中からやる種目だけ追加してください。種目名は候補から選ぶ形なので、手入力はできません。よく使う種目はリストの上に表示されます。追加した種目を外しても、過去の記録は消えません。</dd>
+            <dd>最初は種目が入っていません。「種目を追加」を押し、候補の中からやる種目だけ追加してください。候補の検索欄に「ベンチ」と入力すると、部位を問わずベンチプレスなどの候補に絞り込めます。種目名は候補から選ぶ形なので、手入力はできません。よく使う種目はリストの上に表示されます。追加した種目を外しても、過去の記録は消えません。</dd>
 
             <dt>右だけ・左だけでやる種目はどう記録しますか？</dt>
             <dd>ワンハンドローなど片側ずつ行う種目を選ぶと、「右／左」の選択が表示されます。やる側を選んでから記録してください。前回の記録や自己ベストも、右と左で別々に表示されます。</dd>
 
             <dt>自重の種目はどう記録しますか？</dt>
             <dd>腕立て伏せや懸垂などを選ぶと、重量欄が自動で「自重」になるので、回数だけ入れて記録してください。それ以外の種目でも、重量欄の横の「自重にする」を押せば切り替えられます。ベルトなどで加重したときは「重量を入力」を押して、重量を入れてください。自重の記録は1RMの対象にはならず、自己ベストと推移は最大回数で表示されます。</dd>
+
+            <dt>プランクなど、時間で測る種目はどう記録しますか？</dt>
+            <dd>プランクやファーマーズウォークなどを選ぶと、回数欄が「時間 (秒)」に変わります。やった秒数を入れて記録してください。自己ベストと推移は、最長時間で表示されます。</dd>
 
             <dt>バックアップはどうやりますか？</dt>
             <dd>このページの下にある「記録のバックアップ」から「記録を書き出す」を押すと、記録のコピーがファイルとして保存されます。月に1回くらいが目安で、30日以上たつと画面の上に知らせが出ます。スマホの買い替えや別の端末へ移すときは、「記録を読み込む」からそのファイルを選んでください。今の記録に追加され、同じ記録が重複することはありません。</dd>
@@ -719,7 +736,9 @@
         // 種目の候補。最初はどれも入っておらず、使う人が候補から選んで追加する。
         // 種目名は候補で統一し、手入力はできない（表記ゆれを防ぐため）。
         // 各候補は [種目名, 印] で、印の "s" は片側ずつ行う種目（右／左を選ぶ）、
-        // "b" は自重が基本の種目（選ぶと重量欄が自動で「自重」になる。加重時は切り替え可能）。
+        // "b" は自重が基本の種目（選ぶと重量欄が自動で「自重」になる。加重時は切り替え可能）、
+        // "t" は時間で測る種目（回数欄が「時間 (秒)」になり、秒数を記録する）。
+        // 種目名は部位をまたいで重複させない（記録は種目名で結び付くため）。
         var CATALOG = {
           "胸": [
             ["ベンチプレス"], ["インクラインベンチプレス"], ["デクラインベンチプレス"],
@@ -727,14 +746,33 @@
             ["ダンベルフライ"], ["インクラインダンベルフライ"],
             ["ケーブルフライ"], ["ケーブルクロスオーバー"], ["ワンハンドケーブルフライ", "s"],
             ["チェストプレス"], ["ペックフライ"], ["スミスマシンベンチプレス"],
-            ["ディップス", "b"], ["腕立て伏せ", "b"], ["ダンベルプルオーバー"]
+            ["ディップス", "b"], ["腕立て伏せ", "b"], ["ダンベルプルオーバー"],
+            ["スミスマシンインクラインベンチプレス"], ["デクラインダンベルプレス"],
+            ["ワンハンドダンベルプレス", "s"], ["フロアプレス"], ["ダンベルフロアプレス"],
+            ["ポーズベンチプレス"], ["ケーブルチェストプレス"],
+            ["インクラインケーブルフライ"], ["デクラインケーブルフライ"],
+            ["インクラインチェストプレス"], ["デクラインチェストプレス"],
+            ["ダンベルスクイーズプレス"], ["スヴェンドプレス"],
+            ["ダイヤモンドプッシュアップ", "b"], ["ワイドプッシュアップ", "b"],
+            ["ナロープッシュアップ", "b"], ["インクラインプッシュアップ", "b"],
+            ["デクラインプッシュアップ", "b"], ["アーチャープッシュアップ", "sb"],
+            ["ワンハンドプッシュアップ", "sb"], ["プライオプッシュアップ", "b"]
           ],
           "背中": [
             ["デッドリフト"], ["懸垂", "b"], ["ラットプルダウン"], ["ワンハンドラットプルダウン", "s"],
             ["ベントオーバーロウ"], ["ワンハンドロー", "s"], ["シーテッドロー"], ["Tバーロウ"],
             ["チェストサポートロウ"], ["ローロウ"], ["ハイロウ"],
             ["ストレートアームプルダウン"], ["インバーテッドロウ", "b"],
-            ["バックエクステンション", "b"], ["グッドモーニング"], ["シュラッグ"]
+            ["バックエクステンション", "b"], ["グッドモーニング"], ["シュラッグ"],
+            ["ワイドグリップ懸垂", "b"], ["パラレルグリップ懸垂", "b"], ["アシステッド懸垂"],
+            ["ワイドグリップラットプルダウン"], ["パラレルグリップラットプルダウン"],
+            ["リバースグリップラットプルダウン"], ["ローイングマシン"],
+            ["ペンドレイロー"], ["ダンベルベントオーバーロウ"], ["シールロー"],
+            ["メドウズロー", "s"], ["ランドマインロー"], ["ワンハンドケーブルロー", "s"],
+            ["ワンハンドインバーテッドロウ", "sb"], ["スミスマシンベントオーバーロウ"],
+            ["スモウデッドリフト"], ["ラックプル"], ["デフィシットデッドリフト"],
+            ["スナッチグリップデッドリフト"], ["ケーブルプルオーバー"],
+            ["ダンベルシュラッグ"], ["スーパーマン", "b"]
           ],
           "脚": [
             ["スクワット"], ["フロントスクワット"], ["ゴブレットスクワット"],
@@ -743,13 +781,33 @@
             ["レッグエクステンション"], ["レッグカール"], ["ルーマニアンデッドリフト"],
             ["ブルガリアンスクワット", "s"], ["ランジ", "s"], ["ステップアップ", "s"],
             ["シングルレッグデッドリフト", "s"], ["アダクション"],
-            ["カーフレイズ"], ["シーテッドカーフレイズ"]
+            ["カーフレイズ"], ["シーテッドカーフレイズ"],
+            ["ボックススクワット"], ["ピストルスクワット", "sb"], ["ノルディックカール", "b"],
+            ["ハイバースクワット"], ["ローバースクワット"], ["オーバーヘッドスクワット"],
+            ["ザーチャースクワット"], ["ダンベルスクワット"], ["スモウスクワット"],
+            ["シシースクワット", "b"], ["スプリットスクワット", "s"],
+            ["リバースランジ", "s"], ["ウォーキングランジ", "s"], ["サイドランジ", "s"],
+            ["カーテシーランジ", "s"], ["ペンデュラムスクワット"], ["ベルトスクワット"],
+            ["Vスクワット"], ["ワンレッグエクステンション", "s"],
+            ["シーテッドレッグカール"], ["ライイングレッグカール"],
+            ["スタンディングレッグカール", "s"], ["ワンレッグカール", "s"],
+            ["グルートハムレイズ", "b"], ["スライディングレッグカール", "b"],
+            ["ダンベルルーマニアンデッドリフト"], ["スティッフレッグデッドリフト"],
+            ["ワンレッグカーフレイズ", "sb"], ["レッグプレスカーフレイズ"],
+            ["ドンキーカーフレイズ"], ["ティビアレイズ", "b"], ["ケーブルアダクション", "s"],
+            ["コサックスクワット", "sb"], ["スケータースクワット", "sb"],
+            ["ウォールシット", "bt"], ["ジャンプスクワット", "b"]
           ],
           "お尻": [
             ["ヒップスラスト"], ["グルートブリッジ", "b"], ["ケーブルキックバック", "s"],
             ["ヒップアブダクション"], ["ケーブルアブダクション", "s"],
             ["クラムシェル", "sb"], ["ドンキーキック", "sb"], ["ファイヤーハイドラント", "sb"],
-            ["ヒップエクステンション"], ["リバースハイパーエクステンション"]
+            ["ヒップエクステンション"], ["リバースハイパーエクステンション"],
+            ["マシンヒップスラスト"], ["スミスマシンヒップスラスト"], ["ダンベルヒップスラスト"],
+            ["ワンレッグヒップスラスト", "sb"], ["ワンレッググルートブリッジ", "sb"],
+            ["ダンベルグルートブリッジ"], ["フロッグポンプ", "b"], ["ケーブルプルスルー"],
+            ["マシンキックバック", "s"], ["スタンディングヒップアブダクション", "s"],
+            ["グルートブリッジマーチ", "b"]
           ],
           "肩": [
             ["ショルダープレス"], ["ダンベルショルダープレス"], ["オーバーヘッドプレス"],
@@ -757,7 +815,16 @@
             ["サイドレイズ"], ["ケーブルサイドレイズ", "s"], ["インクラインサイドレイズ", "s"],
             ["リアレイズ"], ["リバースペックフライ"], ["フロントレイズ"],
             ["アップライトロー"], ["フェイスプル"], ["ランドマインプレス", "s"],
-            ["パイクプッシュアップ", "b"]
+            ["パイクプッシュアップ", "b"],
+            ["マシンショルダープレス"], ["スミスマシンショルダープレス"],
+            ["ケーブルショルダープレス"], ["ビハインドネックプレス"],
+            ["プッシュプレス"], ["Zプレス"], ["ケトルベルプレス", "s"],
+            ["マシンサイドレイズ"], ["ライイングサイドレイズ", "s"],
+            ["ケーブルリアレイズ"], ["インクラインダンベルリアレイズ"],
+            ["ケーブルフロントレイズ"], ["プレートフロントレイズ"],
+            ["ケーブルアップライトロー"], ["ダンベルアップライトロー"],
+            ["インクラインYレイズ"], ["キューバンプレス"],
+            ["ハンドスタンドプッシュアップ", "b"]
           ],
           "腕": [
             ["バーベルカール"], ["ダンベルカール"], ["インクラインダンベルカール"],
@@ -766,20 +833,47 @@
             ["ゾットマンカール"], ["リバースカール"],
             ["トライセプスプッシュダウン"], ["フレンチプレス"], ["キックバック", "s"],
             ["ケーブルオーバーヘッドエクステンション"], ["スカルクラッシャー"],
-            ["ナローベンチプレス"], ["リストカール"]
+            ["ナローベンチプレス"], ["リストカール"],
+            ["EZバーカール"], ["スパイダーカール"], ["インクラインハンマーカール"],
+            ["オルタネイトダンベルカール"], ["シーテッドダンベルカール"],
+            ["ワンハンドプリーチャーカール", "s"], ["マシンカール"],
+            ["ケーブルハンマーカール"], ["ドラッグカール"], ["ベイジアンケーブルカール", "s"],
+            ["ロープトライセプスプッシュダウン"], ["ワンハンドケーブルプッシュダウン", "s"],
+            ["リバースグリッププッシュダウン"], ["ダンベルフレンチプレス"],
+            ["ワンハンドダンベルフレンチプレス", "s"],
+            ["ワンハンドケーブルオーバーヘッドエクステンション", "s"],
+            ["ケーブルトライセプスキックバック", "s"], ["ベンチディップス", "b"],
+            ["トライセプスディップス", "b"], ["マシンディップス"], ["JMプレス"],
+            ["リバースリストカール"], ["デッドハング", "bt"]
           ],
           "腹筋": [
             ["クランチ", "b"], ["シットアップ", "b"], ["レッグレイズ", "b"],
             ["ハンギングレッグレイズ", "b"], ["ハンギングニーレイズ", "b"],
             ["アブローラー", "b"], ["ケーブルクランチ"], ["マシンクランチ"],
             ["ロシアンツイスト", "b"], ["バイシクルクランチ", "b"], ["Vシット", "b"],
-            ["サイドベンド", "s"], ["ケーブルウッドチョップ", "s"], ["デッドバグ", "b"]
+            ["サイドベンド", "s"], ["ケーブルウッドチョップ", "s"], ["デッドバグ", "b"],
+            ["プランク", "bt"], ["サイドプランク", "sbt"], ["コペンハーゲンプランク", "sbt"],
+            ["デクラインシットアップ", "b"], ["リバースクランチ", "b"], ["ダブルクランチ", "b"],
+            ["オブリーククランチ", "sb"], ["トー・トゥ・バー", "b"], ["ワイパー", "b"],
+            ["ドラゴンフラッグ", "b"], ["スタンディングアブローラー", "b"],
+            ["ジャックナイフ", "b"], ["ホローホールド", "bt"], ["Lシット", "bt"],
+            ["マウンテンクライマー", "b"], ["ヒールタッチ", "b"], ["フラッターキック", "b"],
+            ["バードドッグ", "sb"], ["ロータリートーソー", "s"], ["パロフプレス", "s"],
+            ["ベアクロール", "b"]
           ],
           "その他": [
             ["パワークリーン"], ["ケトルベルスイング"], ["スラスター"],
             ["バーピー", "b"], ["ボックスジャンプ", "b"], ["メディシンボールスラム"],
             ["トルコ式ゲットアップ", "s"], ["ウィンドミル", "s"],
-            ["ネックフレクション"], ["ネックエクステンション"]
+            ["ネックフレクション"], ["ネックエクステンション"],
+            ["ファーマーズウォーク", "t"], ["スーツケースキャリー", "st"], ["スレッドプッシュ", "t"],
+            ["クリーン"], ["ハングクリーン"], ["スナッチ"], ["パワースナッチ"], ["ハングスナッチ"],
+            ["プッシュジャーク"], ["クリーン＆ジャーク"], ["ハイプル"], ["クリーンプル"],
+            ["スナッチプル"], ["ダンベルスラスター"], ["ダンベルスナッチ", "s"],
+            ["ケトルベルクリーン", "s"], ["ケトルベルスナッチ", "s"],
+            ["ワンハンドケトルベルスイング", "s"], ["ウォールボール"], ["バトルロープ", "bt"],
+            ["タイヤフリップ"], ["マッスルアップ", "b"], ["ロープクライム", "b"],
+            ["ネックラテラルフレクション", "s"]
           ]
         };
         var PARTS = Object.keys(CATALOG);
@@ -803,6 +897,64 @@
           var entry = catalogEntry(name);
           return !!entry && entry.flags.indexOf("b") !== -1;
         }
+        // 時間で測る種目かどうか（回数ではなく秒数を記録する）
+        function isTimedExercise(name) {
+          var entry = catalogEntry(name);
+          return !!entry && entry.flags.indexOf("t") !== -1;
+        }
+        // 候補の検索で使う別名。普段の呼び方でも見つかるようにする。
+        var SEARCH_ALIASES = {
+          "ベンチプレス": "BP バーベルベンチプレス",
+          "インクラインベンチプレス": "インクラインプレス",
+          "ダンベルプレス": "ダンベルベンチプレス",
+          "チェストプレス": "マシンチェストプレス",
+          "ペックフライ": "ペックデック マシンフライ",
+          "ディップス": "チェストディップス",
+          "腕立て伏せ": "プッシュアップ",
+          "デッドリフト": "DL",
+          "懸垂": "チンニング プルアップ",
+          "ラットプルダウン": "ラットプル",
+          "ベントオーバーロウ": "バーベルロー バーベルロウ ベントオーバーロー",
+          "ワンハンドロー": "ワンハンドローイング ダンベルロー ダンベルロウ",
+          "シーテッドロー": "シーテッドローイング ケーブルロー ケーブルロウ",
+          "Tバーロウ": "Tバーロー",
+          "チェストサポートロウ": "チェストサポートロー",
+          "ローロウ": "ローロー",
+          "ハイロウ": "ハイロー",
+          "インバーテッドロウ": "インバーテッドロー 斜め懸垂",
+          "バックエクステンション": "背筋",
+          "シュラッグ": "バーベルシュラッグ",
+          "スクワット": "SQ バーベルスクワット",
+          "ブルガリアンスクワット": "ブルガリアン",
+          "ルーマニアンデッドリフト": "RDL ルーマニアン",
+          "カーフレイズ": "スタンディングカーフレイズ ふくらはぎ",
+          "アダクション": "アダクターマシン 内転筋",
+          "ヒップスラスト": "バーベルヒップスラスト",
+          "グルートブリッジ": "ヒップリフト",
+          "ヒップアブダクション": "アブダクターマシン 外転筋",
+          "ショルダープレス": "バーベルショルダープレス",
+          "ダンベルショルダープレス": "ダンベルプレス",
+          "オーバーヘッドプレス": "OHP ミリタリープレス",
+          "サイドレイズ": "ラテラルレイズ ダンベルサイドレイズ",
+          "リアレイズ": "リアデルトフライ",
+          "リバースペックフライ": "マシンリアデルトフライ",
+          "アップライトロー": "アップライトロウ",
+          "バーベルカール": "スタンディングカール",
+          "プリーチャーカール": "スコットカール",
+          "EZバーカール": "イージーバーカール",
+          "トライセプスプッシュダウン": "ケーブルプッシュダウン プレスダウン",
+          "フレンチプレス": "オーバーヘッドエクステンション",
+          "スカルクラッシャー": "ライイングトライセプスエクステンション",
+          "ナローベンチプレス": "クローズグリップベンチプレス",
+          "リストカール": "前腕",
+          "アブローラー": "腹筋ローラー",
+          "レッグレイズ": "ライイングレッグレイズ",
+          "プランク": "フロントプランク 体幹",
+          "トー・トゥ・バー": "TTB トゥートゥーバー",
+          "ファーマーズウォーク": "ファーマーズキャリー",
+          "ケトルベルスイング": "スイング",
+          "バーピー": "バーピージャンプ"
+        };
         function sideLabel(side) {
           return side === "right" ? "右" : side === "left" ? "左" : "";
         }
@@ -834,6 +986,7 @@
           addPanel: document.getElementById("addPanel"),
           addPanelClose: document.getElementById("addPanelClose"),
           candidateTitle: document.getElementById("candidateTitle"),
+          candidateSearch: document.getElementById("candidateSearch"),
           candidateList: document.getElementById("candidateList"),
           sideField: document.getElementById("sideField"),
           sideRight: document.getElementById("sideRight"),
@@ -844,6 +997,7 @@
           weightBodyweight: document.getElementById("weightBodyweight"),
           bodyweightToggle: document.getElementById("bodyweightToggle"),
           reps: document.getElementById("reps"),
+          repsLabel: document.getElementById("repsLabel"),
           warmup: document.getElementById("warmup"),
           formError: document.getElementById("formError"),
           recordBtn: document.getElementById("recordBtn"),
@@ -968,6 +1122,7 @@
           });
         }
 
+        var candidateQuery = ""; // 候補の検索欄に入力した言葉
         var selectedSide = null; // "right" / "left" / null（片側種目のときだけ使う）
         var sidePrefs = (settings && typeof settings.sidePrefs === "object" && settings.sidePrefs)
           ? settings.sidePrefs : {}; // 種目ごとに最後に選んだ左右
@@ -1077,19 +1232,69 @@
             .map(function (entry) { return entry.item.exercise; });
         }
 
-        // 候補の一覧。過去に手入力などで記録した候補にない種目も、
+        // 検索用に表記をそろえる（ひらがな→カタカナ、小さいカナ→大きいカナ、
+        // 「ロウ」→「ロー」、空白・中点を除く）。「べんち」でも「ベンチプレス」が見つかる。
+        function normalizeSearchText(text) {
+          var smallKana = {
+            "ァ": "ア", "ィ": "イ", "ゥ": "ウ", "ェ": "エ", "ォ": "オ",
+            "ャ": "ヤ", "ュ": "ユ", "ョ": "ヨ", "ッ": "ツ", "ヵ": "カ", "ヶ": "ケ"
+          };
+          return String(text || "")
+            .normalize("NFKC")
+            .toLowerCase()
+            .replace(/[\u3041-\u3096]/g, function (ch) {
+              return String.fromCharCode(ch.charCodeAt(0) + 0x60);
+            })
+            .replace(/[ァィゥェォャュョッヵヶ]/g, function (ch) { return smallKana[ch]; })
+            .replace(/ロウ/g, "ロー")
+            .replace(/[\s・･\-]/g, "");
+        }
+
+        // 候補の一覧（部位ごと）。過去に手入力などで記録した候補にない種目も、
         // 記録があるものは候補に残して、再び追加できるようにする。
-        function candidateNames(part) {
-          var names = CATALOG[part].map(function (entry) { return entry[0]; });
+        function candidateEntries(part) {
+          var entries = CATALOG[part].map(function (entry) {
+            return { part: part, name: entry[0] };
+          });
           var seen = {};
-          names.forEach(function (name) { seen[name] = true; });
+          entries.forEach(function (entry) { seen[entry.name] = true; });
           records.forEach(function (r) {
             if (r.part === part && !seen[r.exercise]) {
               seen[r.exercise] = true;
-              names.push(r.exercise);
+              entries.push({ part: part, name: r.exercise });
             }
           });
-          return names;
+          return entries;
+        }
+
+        // 入力した言葉で、全ての部位の候補から絞り込む。
+        // 種目名の先頭に合うものを上に、次に種目名に含まれるもの、
+        // 最後に別名（チンニングなど）に合うものを並べる。
+        function searchCandidates(query) {
+          var normalizedQuery = normalizeSearchText(query);
+          var matches = [];
+          PARTS.forEach(function (part) {
+            candidateEntries(part).forEach(function (entry) {
+              var normalizedName = normalizeSearchText(entry.name);
+              var rank = -1;
+              if (normalizedName === normalizedQuery) rank = 0;
+              else if (normalizedName.indexOf(normalizedQuery) === 0) rank = 1;
+              else if (normalizedName.indexOf(normalizedQuery) !== -1) rank = 2;
+              else if (normalizeSearchText(SEARCH_ALIASES[entry.name] || "")
+                  .indexOf(normalizedQuery) !== -1) rank = 3;
+              if (rank !== -1) {
+                entry.rank = rank;
+                entry.order = matches.length;
+                matches.push(entry);
+              }
+            });
+          });
+          matches.sort(function (a, b) {
+            if (a.rank !== b.rank) return a.rank - b.rank;
+            if (a.name.length !== b.name.length) return a.name.length - b.name.length;
+            return a.order - b.order;
+          });
+          return matches;
         }
 
         function fillExerciseOptions(preferred) {
@@ -1122,18 +1327,33 @@
 
         function renderCandidates() {
           var part = els.part.value;
-          els.candidateTitle.textContent = part + "の候補";
+          var query = candidateQuery.trim();
+          var entries = query ? searchCandidates(query) : candidateEntries(part);
+          els.candidateTitle.textContent = query
+            ? "検索結果（" + entries.length + "件）"
+            : part + "の候補（" + entries.length + "件）";
           els.candidateList.innerHTML = "";
-          candidateNames(part).forEach(function (name) {
-            var added = isAddedExercise(part, name);
+          if (!entries.length) {
+            var empty = document.createElement("p");
+            empty.className = "candidate-empty";
+            empty.textContent = "「" + query + "」に合う候補がありません。別の言葉で試してください。";
+            els.candidateList.appendChild(empty);
+            return;
+          }
+          entries.forEach(function (entry) {
+            var name = entry.name;
+            var entryPart = entry.part;
+            var added = isAddedExercise(entryPart, name);
             var row = document.createElement("div");
             row.className = "candidate-row";
             var nameSpan = document.createElement("span");
             nameSpan.className = "candidate-name";
             nameSpan.textContent = name;
             var tags = [];
+            if (query) tags.push(entryPart);
             if (isUnilateralExercise(name)) tags.push("片側ずつ");
             if (isBodyweightExercise(name)) tags.push("自重");
+            if (isTimedExercise(name)) tags.push("秒で記録");
             if (!catalogEntry(name)) tags.push("記録にある種目");
             if (tags.length) {
               var tagSpan = document.createElement("span");
@@ -1149,8 +1369,8 @@
               ? "「" + name + "」をリストから外す"
               : "「" + name + "」を追加する");
             btn.addEventListener("click", function () {
-              if (added) removeExercise(part, name);
-              else addExercise(part, name);
+              if (added) removeExercise(entryPart, name);
+              else addExercise(entryPart, name);
             });
             row.appendChild(nameSpan);
             row.appendChild(btn);
@@ -1170,12 +1390,26 @@
         els.addPanelClose.addEventListener("click", function () {
           setAddPanelOpen(false);
         });
+        els.candidateSearch.addEventListener("input", function () {
+          candidateQuery = els.candidateSearch.value;
+          renderCandidates();
+        });
+        els.candidateSearch.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") e.preventDefault();
+          if (e.key === "Escape") {
+            els.candidateSearch.value = "";
+            candidateQuery = "";
+            renderCandidates();
+          }
+        });
 
         function addExercise(part, name) {
           if (!isAddedExercise(part, name)) {
             myExercises.push({ part: part, exercise: name });
             saveMyExercises();
           }
+          // 検索結果から別の部位の種目を追加したときは、その部位に切り替えて選ぶ
+          if (els.part.value !== part) els.part.value = part;
           fillExerciseOptions(name);
           onExerciseChanged(true);
           showToast("「" + name + "」を追加しました");
@@ -1356,16 +1590,18 @@
           label.textContent = record.warmup ? "W-up" : "Set " + mainIndex;
           main.appendChild(label);
           var body = document.createElement("span");
+          var timed = isTimedExercise(record.exercise);
+          var unit = timed ? " 秒" : " 回";
           if (isBodyweight(record)) {
-            body.innerHTML = "<strong>自重</strong> × <strong></strong> 回";
+            body.innerHTML = "<strong>自重</strong> × <strong></strong>" + unit;
             body.querySelectorAll("strong")[1].textContent = record.reps;
           } else {
-            body.innerHTML = "<strong></strong> kg × <strong></strong> 回";
+            body.innerHTML = "<strong></strong> kg × <strong></strong>" + unit;
             body.querySelectorAll("strong")[0].textContent = fmtNum(record.weight);
             body.querySelectorAll("strong")[1].textContent = record.reps;
           }
           main.appendChild(body);
-          if (!record.warmup && !isBodyweight(record)) {
+          if (!record.warmup && !isBodyweight(record) && !timed) {
             var rm = document.createElement("span");
             rm.className = "rm";
             rm.textContent = "(1RM:" + fmtNum(oneRM(record.weight, record.reps)) + "kg)";
@@ -1403,6 +1639,7 @@
           var form = document.createElement("div");
           form.className = "edit-form";
           var bw = isBodyweight(record);
+          var timed = isTimedExercise(record.exercise);
 
           var title = document.createElement("div");
           title.className = "edit-title";
@@ -1444,13 +1681,13 @@
 
           var repsField = document.createElement("div");
           repsField.className = "edit-field";
-          var repsHead = headWithLabel("回数 (Reps)");
+          var repsHead = headWithLabel(timed ? "時間 (秒)" : "回数 (Reps)");
           var repsInput = document.createElement("input");
           repsInput.type = "number";
           repsInput.min = "1";
           repsInput.step = "1";
           repsInput.inputMode = "numeric";
-          repsInput.setAttribute("aria-label", "回数");
+          repsInput.setAttribute("aria-label", timed ? "時間（秒）" : "回数");
           repsInput.value = record.reps;
           repsField.appendChild(repsHead.head);
           repsField.appendChild(repsInput);
@@ -1579,7 +1816,7 @@
               return;
             }
             if (isNaN(reps) || reps < 1) {
-              showEditError("回数を入力してください。");
+              showEditError(timed ? "時間を入力してください。" : "回数を入力してください。");
               repsInput.focus();
               return;
             }
@@ -1633,6 +1870,9 @@
         function renderPrevAndToday() {
           var exercise = currentExercise();
           var displayName = exerciseDisplayName(exercise, selectedSide);
+          var timed = isTimedExercise(exercise);
+          els.repsLabel.textContent = timed ? "時間 (秒)" : "回数 (Reps)";
+          els.reps.placeholder = timed ? "60" : "10";
           var selected = selectedDate();
           var today = todayKey();
 
@@ -1704,12 +1944,16 @@
           els.chartNote.textContent = "";
 
           var sets = exercise ? mainSetsFor(exercise, selectedSide) : [];
+          var timedExercise = isTimedExercise(exercise);
           var weightedSets = sets.filter(function (r) { return !isBodyweight(r); });
           var bodyweightSets = sets.filter(function (r) { return isBodyweight(r); });
-          var useRepsChart = !weightedSets.length && bodyweightSets.length > 0;
-          els.chartTitle.textContent = useRepsChart
-            ? "自己ベスト・最大回数の推移"
-            : "自己ベスト・1RMの推移";
+          var useRepsChart = !timedExercise && !weightedSets.length && bodyweightSets.length > 0;
+          var useCountChart = timedExercise || useRepsChart;
+          els.chartTitle.textContent = timedExercise
+            ? "自己ベスト・最長時間の推移"
+            : useRepsChart
+              ? "自己ベスト・最大回数の推移"
+              : "自己ベスト・1RMの推移";
 
           if (!sets.length) {
             var note = document.createElement("p");
@@ -1739,7 +1983,19 @@
             els.bestBody.appendChild(line);
           }
 
-          if (weightedSets.length) {
+          if (timedExercise) {
+            var bestTimed = sets.reduce(function (top, r) {
+              return r.reps >= top.reps ? r : top;
+            }, sets[0]);
+            addBestLine(
+              "自己ベスト（最長時間）",
+              bestTimed.reps + " 秒",
+              formatDate(bestTimed.date) + "・" +
+                (isBodyweight(bestTimed) ? "自重" : fmtNum(bestTimed.weight) + " kg") +
+                " × " + bestTimed.reps + " 秒"
+            );
+          }
+          if (!timedExercise && weightedSets.length) {
             var best = weightedSets.reduce(function (top, r) {
               return oneRM(r.weight, r.reps) > oneRM(top.weight, top.reps) ? r : top;
             }, weightedSets[0]);
@@ -1749,7 +2005,7 @@
               formatDate(best.date) + "・" + fmtNum(best.weight) + " kg × " + best.reps + " 回"
             );
           }
-          if (bodyweightSets.length) {
+          if (!timedExercise && bodyweightSets.length) {
             var bestBw = bodyweightSets.reduce(function (top, r) {
               return r.reps >= top.reps ? r : top;
             }, bodyweightSets[0]);
@@ -1760,9 +2016,9 @@
             );
           }
 
-          // 日ごとの最大値（重量種目は推定1RM、自重種目は最大回数）
-          var chartSets = useRepsChart ? bodyweightSets : weightedSets;
-          function metric(r) { return useRepsChart ? r.reps : oneRM(r.weight, r.reps); }
+          // 日ごとの最大値（重量種目は推定1RM、自重種目は最大回数、時間種目は最長時間）
+          var chartSets = timedExercise ? sets : useRepsChart ? bodyweightSets : weightedSets;
+          function metric(r) { return useCountChart ? r.reps : oneRM(r.weight, r.reps); }
           var byDate = {};
           chartSets.forEach(function (r) {
             var v = metric(r);
@@ -1771,8 +2027,8 @@
           var points = Object.keys(byDate).sort().map(function (date) {
             return { date: date, value: byDate[date], time: new Date(date + "T00:00:00").getTime() };
           });
-          var unitLabel = useRepsChart ? "回" : "kg";
-          function fmtValue(v) { return useRepsChart ? String(Math.round(v)) : fmtNum(v); }
+          var unitLabel = timedExercise ? "秒" : useRepsChart ? "回" : "kg";
+          function fmtValue(v) { return useCountChart ? String(Math.round(v)) : fmtNum(v); }
 
           var W = 640, H = 280;
           var mL = 54, mR = 18, mT = 16, mB = 38;
@@ -1780,7 +2036,7 @@
           var values = points.map(function (pt) { return pt.value; });
           var yMax = Math.max.apply(null, values);
           var yMin = Math.min.apply(null, values);
-          var padY = useRepsChart
+          var padY = useCountChart
             ? Math.max(1, (yMax - yMin) * 0.2)
             : Math.max(2.5, (yMax - yMin) * 0.2);
           yMax += padY;
@@ -1795,7 +2051,8 @@
           var svg = svgEl("svg", {
             viewBox: "0 0 " + W + " " + H,
             role: "img",
-            "aria-label": displayName + (useRepsChart ? "の最大回数の推移グラフ" : "の推定1RMの推移グラフ")
+            "aria-label": displayName + (timedExercise ? "の最長時間の推移グラフ"
+              : useRepsChart ? "の最大回数の推移グラフ" : "の推定1RMの推移グラフ")
           });
 
           // 横グリッドとy軸ラベル（4本）
@@ -1858,12 +2115,12 @@
 
           els.chartBody.appendChild(svg);
           var latest = points[points.length - 1];
-          var metricName = useRepsChart ? "最大回数" : "最大推定1RM";
+          var metricName = timedExercise ? "最長時間" : useRepsChart ? "最大回数" : "最大推定1RM";
           els.chartNote.textContent = points.length === 1
             ? "各日のメインセットの" + metricName + "を表示しています。別の日にも記録すると推移の線が引かれます。"
             : "各日のメインセットの" + metricName + "（" + points.length + "日分）。最新は" +
               formatDate(latest.date) + "の" + fmtValue(latest.value) + " " + unitLabel + "です。";
-          if (weightedSets.length && bodyweightSets.length) {
+          if (!timedExercise && weightedSets.length && bodyweightSets.length) {
             els.chartNote.textContent += "自重セットは1RMの対象に含めていません。";
           }
         }
@@ -2052,9 +2309,15 @@
           });
           Object.keys(byDate).sort().reverse().forEach(function (date) {
             var dayRecords = byDate[date].slice().sort(function (a, b) { return a.ts - b.ts; });
-            var total = dayRecords.reduce(function (sum, r) { return sum + r.weight * r.reps; }, 0);
+            // 時間で測る種目は秒数なので、重量や回数の日計とは分けて数える
+            var total = dayRecords.reduce(function (sum, r) {
+              return sum + (isTimedExercise(r.exercise) ? 0 : r.weight * r.reps);
+            }, 0);
             var bwReps = dayRecords.reduce(function (sum, r) {
-              return sum + (isBodyweight(r) ? r.reps : 0);
+              return sum + (isBodyweight(r) && !isTimedExercise(r.exercise) ? r.reps : 0);
+            }, 0);
+            var timedSec = dayRecords.reduce(function (sum, r) {
+              return sum + (isTimedExercise(r.exercise) ? r.reps : 0);
             }, 0);
 
             var day = document.createElement("div");
@@ -2073,9 +2336,11 @@
             dateSpan.appendChild(toggleSpan);
             var totalSpan = document.createElement("span");
             totalSpan.className = "day-total";
-            totalSpan.textContent = total > 0
-              ? "日計: " + fmtNum(total) + " kg" + (bwReps ? "＋自重" + bwReps + "回" : "")
-              : "日計: 自重" + bwReps + "回";
+            var totalParts = [];
+            if (total > 0) totalParts.push(fmtNum(total) + " kg");
+            if (bwReps > 0) totalParts.push("自重" + bwReps + "回");
+            if (timedSec > 0) totalParts.push(timedSec + "秒");
+            totalSpan.textContent = "日計: " + (totalParts.join("＋") || "―");
             head.appendChild(dateSpan);
             head.appendChild(totalSpan);
             head.addEventListener("click", function () {
@@ -2172,7 +2437,11 @@
             els.weight.focus();
             return;
           }
-          if (isNaN(reps) || reps < 1) { showError("回数を入力してください。"); els.reps.focus(); return; }
+          if (isNaN(reps) || reps < 1) {
+            showError(isTimedExercise(exercise) ? "時間を入力してください。" : "回数を入力してください。");
+            els.reps.focus();
+            return;
+          }
           clearError();
 
           var date = selectedDate();
@@ -2208,9 +2477,15 @@
           var prevBestReps = prevBodyweight.length
             ? Math.max.apply(null, prevBodyweight.map(function (r) { return r.reps; }))
             : null;
-          var isNewBest = !record.warmup && (record.bodyweight
-            ? prevBestReps !== null && record.reps > prevBestReps
-            : prevBest !== null && oneRM(record.weight, record.reps) > prevBest);
+          var timedRecord = isTimedExercise(exercise);
+          var prevBestSec = prevSets.length
+            ? Math.max.apply(null, prevSets.map(function (r) { return r.reps; }))
+            : null;
+          var isNewBest = !record.warmup && (timedRecord
+            ? prevBestSec !== null && record.reps > prevBestSec
+            : record.bodyweight
+              ? prevBestReps !== null && record.reps > prevBestReps
+              : prevBest !== null && oneRM(record.weight, record.reps) > prevBest);
 
           records.push(record);
           save(RECORDS_KEY, records);
@@ -2235,9 +2510,11 @@
           }
           var tail = isToday ? "レスト開始！" : formatDate(date) + "に記録しました。";
           showToast(isNewBest
-            ? (record.bodyweight
-                ? "自己ベスト更新！自重 " + record.reps + "回。" + tail
-                : "自己ベスト更新！推定1RM " + fmtNum(oneRM(record.weight, record.reps)) + " kg。" + tail)
+            ? (timedRecord
+                ? "自己ベスト更新！最長 " + record.reps + "秒。" + tail
+                : record.bodyweight
+                  ? "自己ベスト更新！自重 " + record.reps + "回。" + tail
+                  : "自己ベスト更新！推定1RM " + fmtNum(oneRM(record.weight, record.reps)) + " kg。" + tail)
             : (wasWarmup ? "W-up" : "セット") +
               (isToday ? "を記録しました。レスト開始！" : "を" + formatDate(date) + "に記録しました。"));
         });
@@ -2259,6 +2536,8 @@
           else { els.reps.focus(); }
         });
         els.part.addEventListener("change", function () {
+          candidateQuery = "";
+          els.candidateSearch.value = "";
           fillExerciseOptions();
           onExerciseChanged(true);
         });
