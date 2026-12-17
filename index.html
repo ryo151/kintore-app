@@ -46,6 +46,15 @@
         font-weight: 800;
         letter-spacing: .01em;
       }
+      .private-warning {
+        display: none;
+        text-align: center;
+        color: var(--orange);
+        font-size: .88rem;
+        line-height: 1.5;
+        margin: -12px 0 20px;
+      }
+      .private-warning.show { display: block; }
       .card {
         background: var(--card);
         border: 1px solid #262626;
@@ -140,7 +149,7 @@
         font-size: .95rem;
         margin-bottom: 7px;
       }
-      input[type="text"], input[type="number"], select {
+      input[type="text"], input[type="number"], input[type="date"], select {
         width: 100%;
         background: var(--field);
         border: 1px solid #3a3a3a;
@@ -292,6 +301,87 @@
         min-height: 28px;
       }
       .chip .del:hover { color: var(--danger); }
+      .chip-main {
+        background: none;
+        border: none;
+        color: inherit;
+        font: inherit;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+        text-align: left;
+        cursor: pointer;
+      }
+      .chip-main:hover { opacity: .85; }
+      .history-hint {
+        text-align: center;
+        color: var(--faint);
+        font-size: .88rem;
+        margin: -12px 0 16px;
+      }
+      .edit-form {
+        flex: 1 1 100%;
+        background: var(--field);
+        border: 1px solid var(--green-dark);
+        border-radius: 10px;
+        padding: 14px 16px 16px;
+      }
+      .edit-title { font-weight: 800; font-size: .95rem; margin-bottom: 12px; }
+      .edit-form .field-label { white-space: nowrap; }
+      .edit-form .toggle-btn { padding: 6px 9px; font-size: .8rem; }
+      .edit-form .row2 { margin-bottom: 14px; align-items: end; }
+      .edit-field > label {
+        display: block;
+        color: var(--muted);
+        font-size: .88rem;
+        margin-bottom: 6px;
+      }
+      .edit-form input[type="number"], .edit-form input[type="date"] {
+        padding: 10px 12px;
+        min-height: 46px;
+        font-size: 1rem;
+        background: #222222;
+      }
+      .edit-form .bw-display {
+        padding: 10px 12px;
+        min-height: 46px;
+        font-size: 1rem;
+        background: #222222;
+      }
+      .edit-check {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: var(--muted);
+        font-size: .95rem;
+        min-height: 46px;
+        cursor: pointer;
+        margin-bottom: 0;
+      }
+      .edit-check input[type="checkbox"] {
+        width: 19px;
+        height: 19px;
+        flex: none;
+        accent-color: var(--green-dark);
+        margin: 0;
+      }
+      .edit-error { display: none; color: var(--danger); font-size: .9rem; margin: 0 0 12px; }
+      .edit-error.show { display: block; }
+      .edit-buttons { display: flex; gap: 10px; }
+      .edit-save {
+        flex: 1;
+        background: var(--green);
+        color: #062b18;
+        border: none;
+        border-radius: 8px;
+        padding: 12px 16px;
+        min-height: 48px;
+        font-weight: 800;
+      }
+      .edit-save:hover { background: #33eb8f; }
+      .edit-buttons .btn-sub { flex: 1; }
       .toast {
         position: fixed;
         left: 50%;
@@ -331,6 +421,7 @@
   <body>
     <main class="wrap">
       <h1>💪 Workout</h1>
+      <p class="private-warning" id="privateWarning" role="alert">⚠️ このタブを閉じると記録が消えます。通常のタブで開くか、記録を書き出しておいてください。</p>
 
       <section class="card timer-card" id="timerCard" aria-label="タイマー">
         <div class="timer-label">タイマー</div>
@@ -350,10 +441,16 @@
       </section>
 
       <section class="card" aria-label="セットの記録">
-        <div class="field">
-          <label for="place">筋トレの場所</label>
-          <input type="text" id="place" list="placeList" placeholder="例: エニタイム、自宅、ジムA" autocomplete="off" />
-          <datalist id="placeList"></datalist>
+        <div class="row2">
+          <div class="field">
+            <label for="recordDate">日付</label>
+            <input type="date" id="recordDate" />
+          </div>
+          <div class="field">
+            <label for="place">筋トレの場所</label>
+            <input type="text" id="place" list="placeList" placeholder="例: エニタイム、自宅、ジムA" autocomplete="off" />
+            <datalist id="placeList"></datalist>
+          </div>
         </div>
 
         <div class="row2">
@@ -408,6 +505,7 @@
       </section>
 
       <h2>過去の記録</h2>
+      <p class="history-hint">セットをタップすると修正できます。</p>
       <div id="history"></div>
 
       <section class="card" aria-label="記録のバックアップ">
@@ -453,10 +551,12 @@
           timerToggle: document.getElementById("timerToggle"),
           timerReset: document.getElementById("timerReset"),
           timerCard: document.getElementById("timerCard"),
+          privateWarning: document.getElementById("privateWarning"),
           prevDate: document.getElementById("prevDate"),
           prevBody: document.getElementById("prevBody"),
           place: document.getElementById("place"),
           placeList: document.getElementById("placeList"),
+          recordDate: document.getElementById("recordDate"),
           part: document.getElementById("part"),
           exerciseSelect: document.getElementById("exerciseSelect"),
           exerciseInput: document.getElementById("exerciseInput"),
@@ -492,7 +592,35 @@
           }
         }
         function save(key, value) {
-          try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 保存できない環境ではそのまま続行 */ }
+          try {
+            localStorage.setItem(key, JSON.stringify(value));
+          } catch (e) {
+            showPrivateWarning();
+          }
+        }
+        function showPrivateWarning() {
+          els.privateWarning.classList.add("show");
+        }
+        // プライベートタブでは保存できない、または保存できる容量が極端に小さいことがある。
+        // 確実には判定できないため、可能性がある場合に小さく警告する。
+        function checkPrivateTab() {
+          try {
+            var testKey = "__workout-storage-test__";
+            localStorage.setItem(testKey, "1");
+            var ok = localStorage.getItem(testKey) === "1";
+            localStorage.removeItem(testKey);
+            if (!ok) { showPrivateWarning(); return; }
+          } catch (e) {
+            showPrivateWarning();
+            return;
+          }
+          if (navigator.storage && navigator.storage.estimate) {
+            navigator.storage.estimate().then(function (est) {
+              if (est && typeof est.quota === "number" && est.quota < 150 * 1024 * 1024) {
+                showPrivateWarning();
+              }
+            }).catch(function () { /* 判定できない場合は警告しない */ });
+          }
         }
 
         var records = load(RECORDS_KEY, []);
@@ -501,11 +629,17 @@
         var manualMode = false;
         var bodyweightMode = false;
         var openDays = {}; // date -> true（展開中の日）
+        var editingId = null; // 編集中のセットのid
 
         /* ---------- 日付・数値 ---------- */
         function todayKey() {
           var d = new Date();
           return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        }
+        // 記録画面で選んでいる日付（未入力・不正な場合は今日）
+        function selectedDate() {
+          var v = els.recordDate && els.recordDate.value;
+          return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : todayKey();
         }
         function pad(n) { return (n < 10 ? "0" : "") + n; }
         function formatDate(key) { return key.replace(/-/g, "/"); }
@@ -628,18 +762,25 @@
           }
         }
 
-        // 自動入力の元になるセット：今日の直近のメインセットがあればそれ、
-        // なければ前回やった日の最初のメインセット（メインがなければ直近の記録）
+        // 自動入力の元になるセット：選んだ日の直近のメインセットがあればそれ、
+        // なければその日より前にやった日の最初のメインセット。
+        // 記録がその日より後にしかない場合は、最も古い日の最初のメインセットを使う。
         function previousSetFor(exercise) {
           if (!exercise) return null;
+          var date = selectedDate();
           var mains = records.filter(function (r) {
             return r.exercise === exercise && !r.warmup;
           }).sort(function (a, b) { return a.ts - b.ts; });
-          var todays = mains.filter(function (r) { return r.date === todayKey(); });
-          if (todays.length) return todays[todays.length - 1];
+          var sameDay = mains.filter(function (r) { return r.date === date; });
+          if (sameDay.length) return sameDay[sameDay.length - 1];
+          var before = mains.filter(function (r) { return r.date < date; });
+          if (before.length) {
+            var prevDate = before.reduce(function (max, r) { return r.date > max ? r.date : max; }, "");
+            return before.filter(function (r) { return r.date === prevDate; })[0];
+          }
           if (mains.length) {
-            var prevDate = mains.reduce(function (max, r) { return r.date > max ? r.date : max; }, "");
-            return mains.filter(function (r) { return r.date === prevDate; })[0];
+            var firstDate = mains[0].date;
+            return mains.filter(function (r) { return r.date === firstDate; })[0];
           }
           var any = records.filter(function (r) { return r.exercise === exercise; })
             .sort(function (a, b) { return a.ts - b.ts; });
@@ -670,10 +811,19 @@
         function chipEl(record, mainIndex, deletable) {
           var chip = document.createElement("span");
           chip.className = "chip" + (record.warmup ? " warmup" : "");
+          // 過去の記録では、セット本体をタップするとその場で編集できる
+          var main = chip;
+          if (deletable) {
+            main = document.createElement("button");
+            main.type = "button";
+            main.className = "chip-main";
+            main.setAttribute("aria-label", "このセットを編集");
+            chip.appendChild(main);
+          }
           var label = document.createElement("span");
           label.className = "set-label";
           label.textContent = record.warmup ? "W-up" : "Set " + mainIndex;
-          chip.appendChild(label);
+          main.appendChild(label);
           var body = document.createElement("span");
           if (isBodyweight(record)) {
             body.innerHTML = "<strong>自重</strong> × <strong></strong> 回";
@@ -683,14 +833,23 @@
             body.querySelectorAll("strong")[0].textContent = fmtNum(record.weight);
             body.querySelectorAll("strong")[1].textContent = record.reps;
           }
-          chip.appendChild(body);
+          main.appendChild(body);
           if (!record.warmup && !isBodyweight(record)) {
             var rm = document.createElement("span");
             rm.className = "rm";
             rm.textContent = "(1RM:" + fmtNum(oneRM(record.weight, record.reps)) + "kg)";
-            chip.appendChild(rm);
+            main.appendChild(rm);
           }
           if (deletable) {
+            main.addEventListener("click", function () {
+              editingId = record.id;
+              renderHistory();
+              var input = els.history.querySelector(".edit-form .edit-focus");
+              if (input) {
+                input.focus();
+                if (input.select) input.select();
+              }
+            });
             var del = document.createElement("button");
             del.type = "button";
             del.className = "del";
@@ -707,13 +866,201 @@
           return chip;
         }
 
+        // セットの編集フォーム（過去の記録の中でその場に開く）
+        function editFormEl(record) {
+          var form = document.createElement("div");
+          form.className = "edit-form";
+          var bw = isBodyweight(record);
+
+          var title = document.createElement("div");
+          title.className = "edit-title";
+          title.textContent = "「" + record.exercise + "」のセットを編集";
+          form.appendChild(title);
+
+          function headWithLabel(text) {
+            var head = document.createElement("div");
+            head.className = "exercise-head";
+            var label = document.createElement("span");
+            label.className = "field-label";
+            label.textContent = text;
+            head.appendChild(label);
+            return { head: head, label: label };
+          }
+
+          var row1 = document.createElement("div");
+          row1.className = "row2";
+          var weightField = document.createElement("div");
+          weightField.className = "edit-field";
+          var weightHead = headWithLabel(bw ? "重量" : "重量 (kg)");
+          var bwToggle = document.createElement("button");
+          bwToggle.type = "button";
+          bwToggle.className = "toggle-btn";
+          weightHead.head.appendChild(bwToggle);
+          var weightInput = document.createElement("input");
+          weightInput.type = "number";
+          weightInput.min = "0";
+          weightInput.step = "0.5";
+          weightInput.inputMode = "decimal";
+          weightInput.setAttribute("aria-label", "重量 (kg)");
+          weightInput.value = bw ? "" : fmtNum(record.weight);
+          var bwDisplay = document.createElement("div");
+          bwDisplay.className = "bw-display";
+          bwDisplay.textContent = "自重";
+          weightField.appendChild(weightHead.head);
+          weightField.appendChild(weightInput);
+          weightField.appendChild(bwDisplay);
+
+          var repsField = document.createElement("div");
+          repsField.className = "edit-field";
+          var repsHead = headWithLabel("回数 (Reps)");
+          var repsInput = document.createElement("input");
+          repsInput.type = "number";
+          repsInput.min = "1";
+          repsInput.step = "1";
+          repsInput.inputMode = "numeric";
+          repsInput.setAttribute("aria-label", "回数");
+          repsInput.value = record.reps;
+          repsField.appendChild(repsHead.head);
+          repsField.appendChild(repsInput);
+          row1.appendChild(weightField);
+          row1.appendChild(repsField);
+          form.appendChild(row1);
+
+          var row2 = document.createElement("div");
+          row2.className = "row2";
+          var dateField = document.createElement("div");
+          dateField.className = "edit-field";
+          var dateLabel = document.createElement("label");
+          dateLabel.textContent = "日付";
+          var dateInput = document.createElement("input");
+          dateInput.type = "date";
+          dateInput.max = todayKey();
+          dateInput.value = record.date;
+          dateInput.setAttribute("aria-label", "日付");
+          dateField.appendChild(dateLabel);
+          dateField.appendChild(dateInput);
+
+          var warmupField = document.createElement("div");
+          warmupField.className = "edit-field";
+          var warmupLabel = document.createElement("label");
+          warmupLabel.className = "edit-check";
+          var warmupInput = document.createElement("input");
+          warmupInput.type = "checkbox";
+          warmupInput.checked = !!record.warmup;
+          var warmupText = document.createElement("span");
+          warmupText.textContent = "W-upとして記録";
+          warmupLabel.appendChild(warmupInput);
+          warmupLabel.appendChild(warmupText);
+          warmupField.appendChild(warmupLabel);
+          row2.appendChild(dateField);
+          row2.appendChild(warmupField);
+          form.appendChild(row2);
+
+          var error = document.createElement("p");
+          error.className = "edit-error";
+          error.setAttribute("role", "alert");
+          form.appendChild(error);
+          function showEditError(message) {
+            error.textContent = message;
+            error.classList.add("show");
+          }
+
+          var buttons = document.createElement("div");
+          buttons.className = "edit-buttons";
+          var saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "edit-save";
+          saveBtn.textContent = "保存する";
+          var cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "btn-sub";
+          cancelBtn.textContent = "キャンセル";
+          buttons.appendChild(saveBtn);
+          buttons.appendChild(cancelBtn);
+          form.appendChild(buttons);
+
+          function syncBw() {
+            weightInput.style.display = bw ? "none" : "";
+            bwDisplay.style.display = bw ? "" : "none";
+            weightHead.label.textContent = bw ? "重量" : "重量 (kg)";
+            bwToggle.textContent = bw ? "重量を入力" : "自重にする";
+            bwToggle.setAttribute("aria-pressed", bw ? "true" : "false");
+          }
+          syncBw();
+          (bw ? repsInput : weightInput).className = "edit-focus";
+          bwToggle.addEventListener("click", function () {
+            bw = !bw;
+            syncBw();
+            if (!bw) { weightInput.focus(); weightInput.select(); }
+          });
+
+          function cancel() {
+            editingId = null;
+            renderHistory();
+          }
+          cancelBtn.addEventListener("click", cancel);
+          form.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") cancel();
+            if (e.key === "Enter" && e.target.tagName === "INPUT") {
+              e.preventDefault();
+              saveBtn.click();
+            }
+          });
+
+          saveBtn.addEventListener("click", function () {
+            var weight = bw ? 0 : parseFloat(weightInput.value);
+            var reps = parseInt(repsInput.value, 10);
+            var date = dateInput.value;
+            if (!bw && (isNaN(weight) || weight <= 0)) {
+              showEditError("重量を入力してください。");
+              weightInput.focus();
+              return;
+            }
+            if (isNaN(reps) || reps < 1) {
+              showEditError("回数を入力してください。");
+              repsInput.focus();
+              return;
+            }
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayKey()) {
+              showEditError("日付を確認してください。");
+              dateInput.focus();
+              return;
+            }
+            var dateChanged = date !== record.date;
+            record.weight = weight;
+            record.reps = reps;
+            record.bodyweight = bw;
+            record.warmup = warmupInput.checked;
+            if (dateChanged) {
+              record.date = date;
+              var sameDay = records.filter(function (r) {
+                return r.id !== record.id && r.date === date;
+              });
+              record.ts = sameDay.length
+                ? Math.max.apply(null, sameDay.map(function (r) { return r.ts; })) + 1000
+                : new Date(date + "T12:00:00").getTime();
+            }
+            save(RECORDS_KEY, records);
+            editingId = null;
+            openDays[record.date] = true;
+            renderAll();
+            showToast("記録を修正しました");
+          });
+
+          return form;
+        }
+
         function chipsFor(list, deletable) {
           var wrap = document.createElement("div");
           wrap.className = "chips";
           var mainCount = 0;
           list.forEach(function (r) {
             if (!r.warmup) mainCount++;
-            wrap.appendChild(chipEl(r, mainCount, deletable));
+            if (deletable && r.id === editingId) {
+              wrap.appendChild(editFormEl(r));
+            } else {
+              wrap.appendChild(chipEl(r, mainCount, deletable));
+            }
           });
           return wrap;
         }
@@ -721,10 +1068,11 @@
         /* ---------- 前回の記録・本日の状況 ---------- */
         function renderPrevAndToday() {
           var exercise = currentExercise();
+          var selected = selectedDate();
           var today = todayKey();
 
           var prev = records.filter(function (r) {
-            return r.exercise === exercise && r.date < today;
+            return r.exercise === exercise && r.date < selected;
           });
           if (exercise && prev.length) {
             var prevDate = prev.reduce(function (max, r) { return r.date > max ? r.date : max; }, "");
@@ -744,13 +1092,17 @@
             els.prevBody.appendChild(note);
           }
 
-          var todays = records.filter(function (r) {
-            return r.exercise === exercise && r.date === today;
+          var selectedSets = records.filter(function (r) {
+            return r.exercise === exercise && r.date === selected;
           });
-          var mainDone = todays.filter(function (r) { return !r.warmup; }).length;
-          var warmDone = todays.filter(function (r) { return r.warmup; }).length;
+          var mainDone = selectedSets.filter(function (r) { return !r.warmup; }).length;
+          var warmDone = selectedSets.filter(function (r) { return r.warmup; }).length;
           els.todayStatus.textContent =
-            "本日: メイン " + (mainDone + 1) + "セット目（W-up: " + warmDone + "セット）";
+            (selected === today ? "本日" : formatDate(selected)) +
+            ": メイン " + (mainDone + 1) + "セット目（W-up: " + warmDone + "セット）";
+          els.recordBtn.textContent = selected === today
+            ? "セットを記録 & レスト開始"
+            : formatDate(selected) + "にセットを記録";
 
           renderBestAndChart(exercise);
         }
@@ -1171,10 +1523,19 @@
           if (isNaN(reps) || reps < 1) { showError("回数を入力してください。"); els.reps.focus(); return; }
           clearError();
 
+          var date = selectedDate();
+          var ts = Date.now();
+          if (date !== todayKey()) {
+            // 過去の日付では、その日の最後のセットの次に並ぶようにする
+            var sameDay = records.filter(function (r) { return r.date === date; });
+            ts = sameDay.length
+              ? Math.max.apply(null, sameDay.map(function (r) { return r.ts; })) + 1000
+              : new Date(date + "T12:00:00").getTime();
+          }
           var record = {
             id: Date.now() + "-" + Math.random().toString(36).slice(2, 8),
-            date: todayKey(),
-            ts: Date.now(),
+            date: date,
+            ts: ts,
             place: els.place.value.trim(),
             part: els.part.value,
             exercise: exercise,
@@ -1183,7 +1544,9 @@
             warmup: els.warmup.checked,
             bodyweight: bodyweightMode
           };
-          var prevSets = mainSetsFor(exercise);
+          var prevSets = mainSetsFor(exercise).filter(function (r) {
+            return r.date <= date;
+          });
           var prevWeighted = prevSets.filter(function (r) { return !isBodyweight(r); });
           var prevBodyweight = prevSets.filter(function (r) { return isBodyweight(r); });
           var prevBest = prevWeighted.length
@@ -1205,17 +1568,30 @@
           els.warmup.checked = false;
           renderAll();
 
-          resetTimer();
-          startTimer();
-          els.timerCard.scrollIntoView({ behavior: "smooth", block: "start" });
+          var isToday = date === todayKey();
+          if (isToday) {
+            resetTimer();
+            startTimer();
+            els.timerCard.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+          var tail = isToday ? "レスト開始！" : formatDate(date) + "に記録しました。";
           showToast(isNewBest
             ? (record.bodyweight
-                ? "自己ベスト更新！自重 " + record.reps + "回。レスト開始！"
-                : "自己ベスト更新！推定1RM " + fmtNum(oneRM(record.weight, record.reps)) + " kg。レスト開始！")
-            : (wasWarmup ? "W-up" : "セット") + "を記録しました。レスト開始！");
+                ? "自己ベスト更新！自重 " + record.reps + "回。" + tail
+                : "自己ベスト更新！推定1RM " + fmtNum(oneRM(record.weight, record.reps)) + " kg。" + tail)
+            : (wasWarmup ? "W-up" : "セット") +
+              (isToday ? "を記録しました。レスト開始！" : "を" + formatDate(date) + "に記録しました。"));
         });
 
         /* ---------- 入力の変化 ---------- */
+        els.recordDate.addEventListener("change", function () {
+          var today = todayKey();
+          els.recordDate.max = today;
+          if (!els.recordDate.value || els.recordDate.value > today) {
+            els.recordDate.value = today;
+          }
+          renderPrevAndToday();
+        });
         els.bodyweightToggle.addEventListener("click", function () {
           setBodyweightMode(!bodyweightMode);
           clearError();
@@ -1276,6 +1652,8 @@
           opt.textContent = part;
           els.part.appendChild(opt);
         });
+        els.recordDate.value = todayKey();
+        els.recordDate.max = todayKey();
         if (settings.place) els.place.value = settings.place;
         els.part.value = PARTS.indexOf(settings.part) !== -1 ? settings.part : "胸";
         fillExerciseOptions(settings.exercise);
@@ -1291,6 +1669,7 @@
             applyDefaultBodyweight();
           }
         }
+        checkPrivateTab();
         renderTimer();
         renderAll();
       })();
