@@ -221,6 +221,27 @@
         outline: none;
       }
       input::placeholder { color: #777; }
+      /* 前に使った場所の候補（タップで選べる） */
+      .place-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .place-choices:empty { display: none; }
+      .place-choice {
+        background: #333333;
+        color: var(--text);
+        border: 1px solid transparent;
+        border-radius: 999px;
+        padding: 8px 14px;
+        min-height: 38px;
+        font-size: .9rem;
+        font-weight: 700;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+      .place-choice:hover { background: #3d3d3d; }
+      .place-choice[aria-pressed="true"] {
+        background: transparent;
+        border-color: var(--green-dark);
+        color: var(--green);
+      }
       .bw-display {
         width: 100%;
         background: var(--field);
@@ -609,6 +630,7 @@
             <label for="place">筋トレの場所</label>
             <input type="text" id="place" list="placeList" placeholder="例: エニタイム、自宅、ジムA" autocomplete="off" />
             <datalist id="placeList"></datalist>
+            <div class="place-choices" id="placeChoices" role="group" aria-label="前に使った場所"></div>
           </div>
         </div>
 
@@ -740,7 +762,7 @@
             <dd>推定1RMは「重量 ×（1 ＋ 回数 ÷ 30）」で計算した目安で、実際にその重量が挙がるとは限りません。自己ベストは推定1RMが一番高いメインセット、推移グラフは日ごとの最大推定1RMを表示します。過去の記録の日計は、その日の「重量 × 回数」の合計に、自重の回数と時間種目の秒数を分けて表示したものです。</dd>
 
             <dt>筋トレの場所はどう入力しますか？</dt>
-            <dd>自由に入力でき、空欄のままでも記録できます。一度入力した場所は、次回から候補として表示されます。入力した場所は、過去の記録の種目名の横に表示されます。</dd>
+            <dd>自由に入力でき、空欄のままでも記録できます。一度使った場所は、欄の下にボタンとして表示されるので、タップして選べます。選んでいる場所をもう一度タップすると、空欄に戻ります。その日にすでに場所のある記録がある場合は、その場所が自動で入ります。欄を空欄のまま記録しても、その日の場所で記録されます。入力した場所は、過去の記録の種目名の横に表示されます。</dd>
 
             <dt>記録を直したいときや、過去の日付に入れたいときは？</dt>
             <dd>「過去の記録」のセットをタップすると、重量・回数・日付などをその場で直せます。入れ忘れた分は、記録画面の日付を過去の日付に変えてから記録してください。セットを消すときは、過去の記録でそのセットの横にある「削除」を押してください。確認なしにすぐ消え、元には戻せないため注意してください。</dd>
@@ -1017,6 +1039,7 @@
           prevBody: document.getElementById("prevBody"),
           place: document.getElementById("place"),
           placeList: document.getElementById("placeList"),
+          placeChoices: document.getElementById("placeChoices"),
           recordDate: document.getElementById("recordDate"),
           part: document.getElementById("part"),
           exerciseSelect: document.getElementById("exerciseSelect"),
@@ -1937,6 +1960,12 @@
               return;
             }
             var dateChanged = date !== record.date;
+            // 場所が空欄のセットは、移した先（または同じ日）の場所に合わせる
+            if (!trimmedPlace(record.place)) {
+              record.place = placeForDate(date);
+            } else {
+              record.place = trimmedPlace(record.place);
+            }
             record.weight = weight;
             record.reps = reps;
             record.bodyweight = bw;
@@ -2306,7 +2335,7 @@
           var ts = Number(raw.ts);
           if (!isFinite(ts) || ts <= 0) ts = new Date(date + "T00:00:00").getTime();
           var part = typeof raw.part === "string" && raw.part ? raw.part.slice(0, 50) : "その他";
-          var place = typeof raw.place === "string" ? raw.place.slice(0, 100) : "";
+          var place = typeof raw.place === "string" ? raw.place.trim().slice(0, 100) : "";
           var warmup = !!raw.warmup;
           var bodyweight = !!raw.bodyweight || weight === 0;
           var side = (raw.side === "right" || raw.side === "left") ? raw.side : null;
@@ -2380,6 +2409,11 @@
               // 欄が空のときだけ、読み込んだ記録から自動入力する
               if (els.weight.value || els.reps.value || !autofillFromPrevious(false)) {
                 applyDefaultBodyweight();
+              }
+              // 場所の欄が空なら、読み込んだ記録からその日の場所（なければ直近の場所）を入れる
+              if (!els.place.value.trim()) {
+                els.place.value = placeForDate(selectedDate()) ||
+                  recentRecordPlaces()[0] || "";
               }
               saveSettings();
               // 読み込んだファイル自体がバックアップなので、書き出し記録がなければ
@@ -2493,17 +2527,82 @@
           });
         }
 
-        function renderPlaces() {
-          var seen = {};
-          els.placeList.innerHTML = "";
+        /* ---------- 筋トレの場所 ----------
+           1日の中で場所が変わることはほぼない前提で、
+           その日にすでに場所のある記録があれば、その場所を自動で使う。
+           過去に使った場所は、最近使った順にボタンで選べるようにする。 */
+        function trimmedPlace(value) {
+          return typeof value === "string" ? value.trim() : "";
+        }
+        // その日に記録された場所（複数ある場合は一番新しい記録のもの）
+        function placeForDate(date) {
+          var best = null;
           records.forEach(function (r) {
-            if (r.place && !seen[r.place]) {
-              seen[r.place] = true;
-              var opt = document.createElement("option");
-              opt.value = r.place;
-              els.placeList.appendChild(opt);
+            if (r.date === date && trimmedPlace(r.place) &&
+                (!best || r.ts >= best.ts)) {
+              best = r;
             }
           });
+          return best ? trimmedPlace(best.place) : "";
+        }
+        // 記録に使われた場所を、最近使った順に重複なく並べる
+        function recentRecordPlaces() {
+          var latest = {};
+          records.forEach(function (r) {
+            var place = trimmedPlace(r.place);
+            if (place && (!(place in latest) || r.ts > latest[place])) {
+              latest[place] = r.ts;
+            }
+          });
+          return Object.keys(latest).sort(function (a, b) {
+            return latest[b] - latest[a];
+          });
+        }
+        // 候補に出す場所。前回入力しただけ（まだ記録していない）場所も含める
+        function knownPlaces() {
+          var places = recentRecordPlaces();
+          var lastInput = trimmedPlace(settings && settings.place);
+          if (lastInput && places.indexOf(lastInput) === -1) {
+            places.unshift(lastInput);
+          }
+          return places;
+        }
+        function renderPlaces() {
+          var places = knownPlaces();
+          var current = els.place.value.trim();
+          els.placeList.innerHTML = "";
+          places.forEach(function (place) {
+            var opt = document.createElement("option");
+            opt.value = place;
+            els.placeList.appendChild(opt);
+          });
+          els.placeChoices.innerHTML = "";
+          places.slice(0, 8).forEach(function (place) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "place-choice";
+            btn.textContent = place;
+            btn.setAttribute("aria-pressed", place === current ? "true" : "false");
+            btn.addEventListener("click", function () {
+              // 選んでいる場所をもう一度押したら、空欄に戻す
+              els.place.value = els.place.value.trim() === place ? "" : place;
+              saveSettings();
+              renderPlaces();
+            });
+            els.placeChoices.appendChild(btn);
+          });
+        }
+        // 開いたときの場所：今日の記録に場所があればそれ、
+        // なければ前回入力した場所、それもなければ直近の記録の場所
+        function applyInitialPlace() {
+          var todayPlace = placeForDate(todayKey());
+          if (todayPlace) {
+            els.place.value = todayPlace;
+          } else if (settings && typeof settings.place === "string") {
+            els.place.value = settings.place.trim();
+          } else {
+            els.place.value = recentRecordPlaces()[0] || "";
+          }
         }
 
         function renderAll() {
@@ -2564,11 +2663,14 @@
               ? Math.max.apply(null, sameDay.map(function (r) { return r.ts; })) + 1000
               : new Date(date + "T12:00:00").getTime();
           }
+          // 欄が空欄でも、その日にすでに場所のある記録があればその場所で記録する
+          var place = els.place.value.trim() || placeForDate(date);
+          if (place) els.place.value = place;
           var record = {
             id: Date.now() + "-" + Math.random().toString(36).slice(2, 8),
             date: date,
             ts: ts,
-            place: els.place.value.trim(),
+            place: place,
             part: els.part.value,
             exercise: exercise,
             side: isUnilateralExercise(exercise) ? selectedSide : null,
@@ -2637,6 +2739,13 @@
           if (!els.recordDate.value || els.recordDate.value > today) {
             els.recordDate.value = today;
           }
+          // その日にすでに場所のある記録があれば、その場所に切り替える
+          var dayPlace = placeForDate(selectedDate());
+          if (dayPlace) {
+            els.place.value = dayPlace;
+            saveSettings();
+          }
+          renderPlaces();
           renderPrevAndToday();
         });
         els.bodyweightToggle.addEventListener("click", function () {
@@ -2655,7 +2764,12 @@
         els.exerciseSelect.addEventListener("change", function () {
           onExerciseChanged(true);
         });
-        els.place.addEventListener("change", saveSettings);
+        els.place.addEventListener("input", renderPlaces);
+        els.place.addEventListener("change", function () {
+          els.place.value = els.place.value.trim();
+          saveSettings();
+          renderPlaces();
+        });
 
         /* ---------- 初期化 ---------- */
         PARTS.forEach(function (part) {
@@ -2666,7 +2780,7 @@
         });
         els.recordDate.value = todayKey();
         els.recordDate.max = todayKey();
-        if (settings.place) els.place.value = settings.place;
+        applyInitialPlace();
         els.part.value = PARTS.indexOf(settings.part) !== -1 ? settings.part : "胸";
         fillExerciseOptions(settings.exercise);
         determineSide();
