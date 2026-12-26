@@ -420,6 +420,27 @@
         margin: 34px 0 20px;
       }
       .history-empty { text-align: center; color: var(--faint); margin: 0 0 8px; }
+      .month { margin-bottom: 22px; }
+      .month-head {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        background: none;
+        border: none;
+        border-bottom: 1px solid var(--border);
+        color: var(--text);
+        padding: 6px 2px 12px;
+        min-height: 52px;
+        text-align: left;
+      }
+      .month-label { font-weight: 800; font-size: 1.25rem; display: inline-flex; gap: 10px; align-items: center; }
+      .month-label .month-toggle { color: var(--muted); font-weight: 400; font-size: .85rem; }
+      .month-count { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+      .month-body { display: none; padding-top: 14px; }
+      .month.open .month-body { display: block; }
+      .month-body .day:last-child { margin-bottom: 0; }
       .day {
         background: #242424;
         border: 1px solid #2c2c2c;
@@ -588,6 +609,7 @@
           padding-right: 15px;
         }
         input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+        .month-label { font-size: 1.15rem; }
         .day-head { padding: 15px 16px; }
         .day-body { padding: 2px 16px 16px; }
       }
@@ -706,7 +728,7 @@
       </section>
 
       <h2>過去の記録</h2>
-      <p class="history-hint">セットをタップすると修正できます。</p>
+      <p class="history-hint">月や日をタップすると開閉できます。セットをタップすると修正できます。</p>
       <div id="history"></div>
 
       <section class="card" id="backupCard" aria-label="記録のバックアップ">
@@ -766,7 +788,7 @@
             <dd>自由に入力でき、空欄のままでも記録できます。一度使った場所は、欄の下にボタンとして表示されるので、タップして選べます。選んでいる場所をもう一度タップすると、空欄に戻ります。その日にすでに場所のある記録がある場合は、その場所が自動で入ります。欄を空欄のまま記録しても、その日の場所で記録されます。入力した場所は、過去の記録の種目名の横に表示されます。</dd>
 
             <dt>記録を直したいときや、過去の日付に入れたいときは？</dt>
-            <dd>「過去の記録」のセットをタップすると、重量・回数・日付などをその場で直せます。入れ忘れた分は、記録画面の日付を過去の日付に変えてから記録してください。セットを消すときは、過去の記録でそのセットの横にある「削除」を押してください。確認なしにすぐ消え、元には戻せないため注意してください。</dd>
+            <dd>過去の記録は月ごとにまとまっていて、最初は今月だけ開いた状態で表示されます（今月に記録がないときは、直近に記録のある月が開きます）。月や日をタップすると開閉できます。セットをタップすると、重量・回数・日付などをその場で直せます。入れ忘れた分は、記録画面の日付を過去の日付に変えてから記録してください。セットを消すときは、過去の記録でそのセットの横にある「削除」を押してください。確認なしにすぐ消え、元には戻せないため注意してください。</dd>
 
             <dt>バックアップはどうやりますか？</dt>
             <dd>このページの下にある「記録のバックアップ」から「記録を書き出す」を押すと、記録と種目リストのコピーがファイルとして保存されます。月に1回くらいが目安で、30日以上たつと画面の上に知らせが出ます。スマホの買い替えや別の端末へ移すときは、「記録を読み込む」からそのファイルを選んでください。今の記録に追加され、同じ記録が重複することはありません。</dd>
@@ -1263,6 +1285,22 @@
           ? settings.sidePrefs : {}; // 種目ごとに最後に選んだ左右
         var bodyweightMode = false;
         var openDays = {}; // date -> true（展開中の日）
+        var openMonths = {}; // "YYYY-MM" -> true（展開中の月）。最初は今月だけ開く
+        // 今月にまだ記録がないときは、直近に記録のある月を開いておく
+        (function () {
+          var currentMonth = todayKey().slice(0, 7);
+          var hasCurrent = records.some(function (r) {
+            return typeof r.date === "string" && r.date.slice(0, 7) === currentMonth;
+          });
+          if (hasCurrent || !records.length) {
+            openMonths[currentMonth] = true;
+            return;
+          }
+          var latestDate = records.reduce(function (max, r) {
+            return typeof r.date === "string" && r.date > max ? r.date : max;
+          }, "");
+          if (latestDate) openMonths[latestDate.slice(0, 7)] = true;
+        })();
         var editingId = null; // 編集中のセットのid
 
         /* ---------- 日付・数値 ---------- */
@@ -1277,6 +1315,13 @@
         }
         function pad(n) { return (n < 10 ? "0" : "") + n; }
         function formatDate(key) { return key.replace(/-/g, "/"); }
+        // 日付（YYYY-MM-DD）から月（YYYY-MM）を取り出す
+        function monthKeyOf(date) { return String(date).slice(0, 7); }
+        // 月（YYYY-MM）を「2026年12月」の形にする
+        function formatMonth(key) {
+          var parts = key.split("-");
+          return parts[0] + "年" + parseInt(parts[1], 10) + "月";
+        }
         function fmtNum(n) {
           var r = Math.round(n * 10) / 10;
           return (r % 1 === 0) ? String(Math.round(r)) : String(r);
@@ -1995,6 +2040,7 @@
             save(RECORDS_KEY, records);
             editingId = null;
             openDays[record.date] = true;
+            openMonths[monthKeyOf(record.date)] = true;
             fillExerciseOptions(currentExercise());
             renderAll();
             showToast("記録を修正しました");
@@ -2475,7 +2521,9 @@
           reader.readAsText(file);
         });
 
-        /* ---------- 過去の記録 ---------- */
+        /* ---------- 過去の記録 ----------
+           月ごとにまとめ、月をタップすると開閉できる。
+           最初は今月だけ開いた状態（openMonths の初期値）。 */
         function renderHistory() {
           els.history.innerHTML = "";
           if (!records.length) {
@@ -2489,78 +2537,122 @@
           records.forEach(function (r) {
             (byDate[r.date] = byDate[r.date] || []).push(r);
           });
+          // 日付の新しい順に並べ、月ごとにまとめる（月も新しい順になる）
+          var months = [];
+          var monthMap = {};
           Object.keys(byDate).sort().reverse().forEach(function (date) {
-            var dayRecords = byDate[date].slice().sort(function (a, b) { return a.ts - b.ts; });
-            // 時間で測る種目は秒数なので、重量や回数の日計とは分けて数える
-            var total = dayRecords.reduce(function (sum, r) {
-              return sum + (isTimedExercise(r.exercise) ? 0 : r.weight * r.reps);
-            }, 0);
-            var bwReps = dayRecords.reduce(function (sum, r) {
-              return sum + (isBodyweight(r) && !isTimedExercise(r.exercise) ? r.reps : 0);
-            }, 0);
-            var timedSec = dayRecords.reduce(function (sum, r) {
-              return sum + (isTimedExercise(r.exercise) ? r.reps : 0);
-            }, 0);
+            var key = monthKeyOf(date);
+            if (!monthMap[key]) {
+              monthMap[key] = { key: key, dates: [] };
+              months.push(monthMap[key]);
+            }
+            monthMap[key].dates.push(date);
+          });
+          months.forEach(function (month) {
+            var monthEl = document.createElement("section");
+            monthEl.className = "month" + (openMonths[month.key] ? " open" : "");
 
-            var day = document.createElement("div");
-            day.className = "day" + (openDays[date] ? " open" : "");
+            var monthHead = document.createElement("button");
+            monthHead.type = "button";
+            monthHead.className = "month-head";
+            monthHead.setAttribute("aria-expanded", openMonths[month.key] ? "true" : "false");
+            var monthLabel = document.createElement("span");
+            monthLabel.className = "month-label";
+            monthLabel.appendChild(document.createTextNode(formatMonth(month.key)));
+            var monthToggle = document.createElement("span");
+            monthToggle.className = "month-toggle";
+            monthToggle.textContent = openMonths[month.key] ? "閉じる" : "開く";
+            monthLabel.appendChild(monthToggle);
+            var monthCount = document.createElement("span");
+            monthCount.className = "month-count";
+            monthCount.textContent = month.dates.length + "日分";
+            monthHead.appendChild(monthLabel);
+            monthHead.appendChild(monthCount);
+            monthHead.addEventListener("click", function () {
+              openMonths[month.key] = !openMonths[month.key];
+              monthEl.classList.toggle("open", !!openMonths[month.key]);
+              monthToggle.textContent = openMonths[month.key] ? "閉じる" : "開く";
+              monthHead.setAttribute("aria-expanded", openMonths[month.key] ? "true" : "false");
+            });
+            monthEl.appendChild(monthHead);
 
-            var head = document.createElement("button");
-            head.type = "button";
-            head.className = "day-head";
-            head.setAttribute("aria-expanded", openDays[date] ? "true" : "false");
-            var dateSpan = document.createElement("span");
-            dateSpan.className = "day-date";
-            dateSpan.appendChild(document.createTextNode(formatDate(date)));
-            var toggleSpan = document.createElement("span");
-            toggleSpan.className = "day-toggle";
-            toggleSpan.textContent = openDays[date] ? "閉じる" : "開く";
-            dateSpan.appendChild(toggleSpan);
-            var totalSpan = document.createElement("span");
-            totalSpan.className = "day-total";
-            var totalParts = [];
-            if (total > 0) totalParts.push(fmtNum(total) + " kg");
-            if (bwReps > 0) totalParts.push("自重" + bwReps + "回");
-            if (timedSec > 0) totalParts.push(timedSec + "秒");
-            totalSpan.textContent = "日計: " + (totalParts.join("＋") || "―");
-            head.appendChild(dateSpan);
-            head.appendChild(totalSpan);
-            head.addEventListener("click", function () {
-              openDays[date] = !openDays[date];
-              day.classList.toggle("open", !!openDays[date]);
-              toggleSpan.textContent = openDays[date] ? "閉じる" : "開く";
+            var monthBody = document.createElement("div");
+            monthBody.className = "month-body";
+            month.dates.forEach(function (date) {
+              var dayRecords = byDate[date].slice().sort(function (a, b) { return a.ts - b.ts; });
+              // 時間で測る種目は秒数なので、重量や回数の日計とは分けて数える
+              var total = dayRecords.reduce(function (sum, r) {
+                return sum + (isTimedExercise(r.exercise) ? 0 : r.weight * r.reps);
+              }, 0);
+              var bwReps = dayRecords.reduce(function (sum, r) {
+                return sum + (isBodyweight(r) && !isTimedExercise(r.exercise) ? r.reps : 0);
+              }, 0);
+              var timedSec = dayRecords.reduce(function (sum, r) {
+                return sum + (isTimedExercise(r.exercise) ? r.reps : 0);
+              }, 0);
+
+              var day = document.createElement("div");
+              day.className = "day" + (openDays[date] ? " open" : "");
+
+              var head = document.createElement("button");
+              head.type = "button";
+              head.className = "day-head";
               head.setAttribute("aria-expanded", openDays[date] ? "true" : "false");
-            });
-            day.appendChild(head);
+              var dateSpan = document.createElement("span");
+              dateSpan.className = "day-date";
+              dateSpan.appendChild(document.createTextNode(formatDate(date)));
+              var toggleSpan = document.createElement("span");
+              toggleSpan.className = "day-toggle";
+              toggleSpan.textContent = openDays[date] ? "閉じる" : "開く";
+              dateSpan.appendChild(toggleSpan);
+              var totalSpan = document.createElement("span");
+              totalSpan.className = "day-total";
+              var totalParts = [];
+              if (total > 0) totalParts.push(fmtNum(total) + " kg");
+              if (bwReps > 0) totalParts.push("自重" + bwReps + "回");
+              if (timedSec > 0) totalParts.push(timedSec + "秒");
+              totalSpan.textContent = "日計: " + (totalParts.join("＋") || "―");
+              head.appendChild(dateSpan);
+              head.appendChild(totalSpan);
+              head.addEventListener("click", function () {
+                openDays[date] = !openDays[date];
+                day.classList.toggle("open", !!openDays[date]);
+                toggleSpan.textContent = openDays[date] ? "閉じる" : "開く";
+                head.setAttribute("aria-expanded", openDays[date] ? "true" : "false");
+              });
+              day.appendChild(head);
 
-            var body = document.createElement("div");
-            body.className = "day-body";
-            var groups = [];
-            var groupMap = {};
-            dayRecords.forEach(function (r) {
-              var key = r.part + "\u0000" + r.exercise + "\u0000" + (r.side || "") + "\u0000" + (r.place || "");
-              if (!groupMap[key]) {
-                groupMap[key] = { part: r.part, exercise: r.exercise, side: r.side, place: r.place, sets: [] };
-                groups.push(groupMap[key]);
-              }
-              groupMap[key].sets.push(r);
+              var body = document.createElement("div");
+              body.className = "day-body";
+              var groups = [];
+              var groupMap = {};
+              dayRecords.forEach(function (r) {
+                var key = r.part + "\u0000" + r.exercise + "\u0000" + (r.side || "") + "\u0000" + (r.place || "");
+                if (!groupMap[key]) {
+                  groupMap[key] = { part: r.part, exercise: r.exercise, side: r.side, place: r.place, sets: [] };
+                  groups.push(groupMap[key]);
+                }
+                groupMap[key].sets.push(r);
+              });
+              groups.forEach(function (g) {
+                var group = document.createElement("div");
+                group.className = "exercise-group";
+                var name = document.createElement("div");
+                name.className = "exercise-name";
+                name.textContent = exerciseDisplayName(g.exercise, g.side);
+                var meta = document.createElement("span");
+                meta.className = "meta";
+                meta.textContent = g.place ? g.part + "・" + g.place : g.part;
+                name.appendChild(meta);
+                group.appendChild(name);
+                group.appendChild(chipsFor(g.sets, true));
+                body.appendChild(group);
+              });
+              day.appendChild(body);
+              monthBody.appendChild(day);
             });
-            groups.forEach(function (g) {
-              var group = document.createElement("div");
-              group.className = "exercise-group";
-              var name = document.createElement("div");
-              name.className = "exercise-name";
-              name.textContent = exerciseDisplayName(g.exercise, g.side);
-              var meta = document.createElement("span");
-              meta.className = "meta";
-              meta.textContent = g.place ? g.part + "・" + g.place : g.part;
-              name.appendChild(meta);
-              group.appendChild(name);
-              group.appendChild(chipsFor(g.sets, true));
-              body.appendChild(group);
-            });
-            day.appendChild(body);
-            els.history.appendChild(day);
+            monthEl.appendChild(monthBody);
+            els.history.appendChild(monthEl);
           });
         }
 
@@ -2736,6 +2828,7 @@
           save(RECORDS_KEY, records);
           saveSettings();
           openDays[record.date] = true;
+          openMonths[monthKeyOf(record.date)] = true;
 
           var wasWarmup = record.warmup;
           els.warmup.checked = false;
