@@ -152,29 +152,6 @@
       .best-detail { color: var(--muted); font-size: .92rem; }
       .chart-note { color: var(--faint); font-size: .85rem; margin: 8px 0 0; }
       .chart-wrap svg { display: block; width: 100%; height: auto; }
-      /* 体重は任意。入れた人だけ自重種目の総負荷量（kg）も表示する */
-      .bodyweight-setting {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-        margin-bottom: 16px;
-      }
-      .bodyweight-setting label { color: var(--muted); font-size: .95rem; }
-      .bodyweight-setting input[type="number"] {
-        width: 118px;
-        min-height: 46px;
-        padding: 10px 12px;
-        font-size: 1rem;
-      }
-      .bodyweight-setting .unit { color: var(--muted); font-size: .95rem; }
-      .bodyweight-note {
-        flex: 1 1 100%;
-        color: var(--faint);
-        font-size: .85rem;
-        line-height: 1.5;
-        margin: 0;
-      }
       /* ---------- backup ---------- */
       .backup-note { color: var(--muted); font-size: .93rem; line-height: 1.6; margin: 0 0 16px; }
       .backup-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -718,16 +695,10 @@
         <button type="button" class="record-btn" id="recordBtn">セットを記録 &amp; レスト開始</button>
       </section>
 
-      <section class="card" aria-label="自己ベストと推移">
+      <section class="card" aria-label="自己ベスト・推移・前回の合計回数">
         <div class="card-head">
-          <span class="card-title" id="chartTitle">自己ベスト・1RMの推移</span>
+          <span class="card-title" id="chartTitle">自己ベスト・推移</span>
           <span class="card-sub" id="chartExercise"></span>
-        </div>
-        <div class="bodyweight-setting">
-          <label for="bodyWeightInput">体重（任意）</label>
-          <input type="number" id="bodyWeightInput" placeholder="例: 65" min="0" max="500" step="0.1" inputmode="decimal" aria-describedby="bodyWeightNote" />
-          <span class="unit">kg</span>
-          <p class="bodyweight-note" id="bodyWeightNote">入れると、自重種目の総負荷量（kg）も表示されます。空欄のままなら表示されません。</p>
         </div>
         <div id="bestBody"></div>
         <div class="chart-wrap" id="chartBody"></div>
@@ -770,13 +741,11 @@
             <dd>候補にない種目は追加できません。まず、別の呼び方や短い言葉で検索してみてください。たとえば「腹筋ローラー」は「アブローラー」、「斜め懸垂」は「インバーテッドロウ」で見つかります。それでも見つからない種目は記録できないため、近い種目名で代わりに記録すると、その種目の記録と混ざってしまう点に注意してください。</dd>
 
             <dt>右だけ・左だけでやる種目はどう記録しますか？</dt>
-            <dd>ワンハンドローなど片側ずつ行う種目を選ぶと、「右／左」の選択が表示されます。やる側を選んでから記録してください。前回の記録や自己ベストも、右と左で別々に表示されます。2回目以降は、前回やった側が自動で選ばれます。側を切り替えると、その側の前回の重量・回数が入力欄に入ります。</dd>
+            <dd>ワンハンドローなど片側ずつ行う種目を選ぶと、「右／左」の選択が表示されます。やる側を選んでから記録してください。前回の記録や自己ベスト、前回の合計回数も、右と左で別々に表示されます。2回目以降は、前回やった側が自動で選ばれます。側を切り替えると、その側の前回の重量・回数が入力欄に入ります。</dd>
 
             <dt>自重の種目はどう記録しますか？</dt>
-            <dd>腕立て伏せや懸垂などを選ぶと、重量欄が自動で「自重」になるので、回数だけ入れて記録してください。それ以外の種目でも、重量欄の横の「自重にする」を押せば切り替えられます。ベルトなどで加重したときは「重量を入力」を押して、重量を入れてください。自重の記録は1RMの対象にはなりません。自己ベストと推移は、1セットの回数ではなく「1日の合計回数」で表示されます。たとえば30回を2セット（合計60回）より、10回を8セット（合計80回）の方が上になります。合計に入るのはメインセットだけで、W-upは入りません。片側種目は右と左で別々に集計されます。</dd>
+            <dd>腕立て伏せや懸垂などを選ぶと、重量欄が自動で「自重」になるので、回数だけ入れて記録してください。それ以外の種目でも、重量欄の横の「自重にする」を押せば切り替えられます。ベルトなどで加重したときは「重量を入力」を押して、重量を入れてください。自重の記録は1RMの対象にはなりません。合計回数が多い日が必ず強いわけではないため、自重については自己ベストも推移グラフも表示せず、前回やった日の合計回数だけを表示します。ここでいう前回は、記録画面で選んでいる日より前に最後にその種目をやった日で、その日のメインセットの合計回数です。W-upは合計に入りません。片側種目は右と左で別々に集計されます。ベルトなどで加重したセットは、重量を使う種目と同じく推定1RMの自己ベストと推移が表示されます。</dd>
 
-            <dt>体重を入力すると何が表示されますか？</dt>
-            <dd>自己ベストの欄にある「体重（任意）」に体重を入れると、自重種目の自己ベスト（1日の合計回数）の下に、その日の総負荷量（kg）も表示されます。計算は「体重 × 種目ごとの負荷割合 × 合計回数」で、たとえば腕立て伏せは体重の約64％、懸垂は約100％として計算した目安です。体重はこの端末のブラウザの中に保存され、バックアップにも含まれます（読み込み先で体重が空欄の場合は引き継がれます）。空欄に戻すと総負荷量は表示されなくなります。時間で測る種目と、加重したセットの推定1RMには影響しません。</dd>
 
             <dt>プランクなど、時間で測る種目はどう記録しますか？</dt>
             <dd>プランクやファーマーズウォークなどを選ぶと、回数欄が「時間 (秒)」に変わります。やった秒数を入れて記録してください。ファーマーズウォークのように重量を扱う種目は、重量欄にも入力します。自己ベストと推移は最長時間で表示され、過去の記録の日計でも秒数は分けて集計されます。</dd>
@@ -785,13 +754,13 @@
             <dd>種目を選ぶと、「前回の記録」に前回やった日のセットが表示され、重量・回数も入力欄に自動で入ります。そのまま記録しても、数字を変えてから記録してもかまいません。セットを記録したあとも同じ重量・回数が入力欄に残るので、次のセットを続けて記録しやすくなっています。</dd>
 
             <dt>ウォーミングアップ（W-up）はどう記録しますか？</dt>
-            <dd>記録する前に「ウォーミングアップ（W-up）として記録」にチェックを入れてください。W-upのセットは前回の記録や過去の記録には表示され、日計にも含まれますが、自己ベストと推移の対象にはなりません。</dd>
+            <dd>記録する前に「ウォーミングアップ（W-up）として記録」にチェックを入れてください。W-upのセットは前回の記録や過去の記録には表示され、日計にも含まれますが、自己ベスト・推移・前回の合計回数の対象にはなりません。</dd>
 
             <dt>レストタイマーはどう使いますか？</dt>
             <dd>今日のセットを記録すると、タイマーが自動で0から始まります。「ストップ」で一時停止、「スタート」で再開、「リセット」で0に戻ります。音やバイブでの通知はないため、画面で経過時間を確認してください。過去の日付に記録したときは、タイマーは始まりません。</dd>
 
-            <dt>自己ベスト・推定1RM・総負荷量・日計はどう計算されますか？</dt>
-            <dd>推定1RMは「重量 ×（1 ＋ 回数 ÷ 30）」で計算した目安で、実際にその重量が挙がるとは限りません。加重したセットの自己ベストは推定1RMが一番高いメインセット、推移グラフは日ごとの最大推定1RMを表示します。自重セットの自己ベストは1日の合計回数が一番多い日で、推移グラフも日ごとの合計回数を表示します。体重を入れている場合は、その日の総負荷量（体重 × 種目ごとの負荷割合 × 合計回数）も目安として表示されます。過去の記録の日計は、その日の「重量 × 回数」の合計に、自重の回数と時間種目の秒数を分けて表示したもので、総負荷量は日計には含まれません。</dd>
+            <dt>自己ベスト・推定1RM・前回の合計回数・日計はどう計算されますか？</dt>
+            <dd>推定1RMは「重量 ×（1 ＋ 回数 ÷ 30）」で計算した目安で、実際にその重量が挙がるとは限りません。重量を使うセットの自己ベストは推定1RMが一番高いメインセット、推移グラフは日ごとの最大推定1RMを表示します。時間で測る種目は最長時間の自己ベストと推移を表示します。自重セットについては自己ベストも推移グラフも表示せず、記録画面で選んでいる日より前に最後にやった日の、メインセットの合計回数だけを表示します。過去の記録の日計は、その日の「重量 × 回数」の合計に、自重の回数と時間種目の秒数を分けて表示したものです。</dd>
 
             <dt>筋トレの場所はどう入力しますか？</dt>
             <dd>自由に入力でき、空欄のままでも記録できます。一度使った場所は、欄の下にボタンとして表示されるので、タップして選べます。選んでいる場所をもう一度タップすると、空欄に戻ります。その日にすでに場所のある記録がある場合は、その場所が自動で入ります。欄を空欄のまま記録しても、その日の場所で記録されます。入力した場所は、過去の記録の種目名の横に表示されます。</dd>
@@ -994,52 +963,6 @@
           var entry = catalogEntry(name);
           return !!entry && entry.flags.indexOf("t") !== -1;
         }
-        // 自重種目の負荷割合（体重のうち、実際に持ち上げる重さの目安）。
-        // 体重を入れた人だけ、総負荷量 = 体重 × 割合 × 合計回数 を表示する。
-        // 時間で測る自重種目（プランクなど）は回数ではないため対象外。
-        var BODYWEIGHT_LOAD_RATIOS = {
-          // 胸
-          "ディップス": 0.95, "腕立て伏せ": 0.64, "ダイヤモンドプッシュアップ": 0.64,
-          "ワイドプッシュアップ": 0.64, "ナロープッシュアップ": 0.64,
-          "インクラインプッシュアップ": 0.40, "デクラインプッシュアップ": 0.74,
-          "アーチャープッシュアップ": 0.64, "ワンハンドプッシュアップ": 0.70,
-          "プライオプッシュアップ": 0.64,
-          // 背中
-          "懸垂": 1.00, "インバーテッドロウ": 0.65, "バックエクステンション": 0.60,
-          "ワイドグリップ懸垂": 1.00, "パラレルグリップ懸垂": 1.00,
-          "ワンハンドインバーテッドロウ": 0.65, "スーパーマン": 0.35,
-          // 脚
-          "ピストルスクワット": 0.85, "ノルディックカール": 0.65,
-          "シシースクワット": 0.85, "グルートハムレイズ": 0.65,
-          "スライディングレッグカール": 0.45, "ワンレッグカーフレイズ": 0.95,
-          "ティビアレイズ": 0.10, "コサックスクワット": 0.85,
-          "スケータースクワット": 0.85, "ジャンプスクワット": 1.00,
-          // お尻
-          "グルートブリッジ": 0.50, "クラムシェル": 0.15, "ドンキーキック": 0.20,
-          "ファイヤーハイドラント": 0.15, "ワンレッグヒップスラスト": 0.65,
-          "ワンレッググルートブリッジ": 0.55, "フロッグポンプ": 0.50,
-          "グルートブリッジマーチ": 0.55,
-          // 肩・腕
-          "パイクプッシュアップ": 0.70, "ハンドスタンドプッシュアップ": 0.95,
-          "ベンチディップス": 0.60, "トライセプスディップス": 0.95,
-          // 腹筋
-          "クランチ": 0.35, "シットアップ": 0.45, "レッグレイズ": 0.30,
-          "ハンギングレッグレイズ": 0.30, "ハンギングニーレイズ": 0.25,
-          "アブローラー": 0.55, "ロシアンツイスト": 0.30, "バイシクルクランチ": 0.30,
-          "Vシット": 0.50, "デッドバグ": 0.20, "デクラインシットアップ": 0.50,
-          "リバースクランチ": 0.30, "ダブルクランチ": 0.45, "オブリーククランチ": 0.35,
-          "トー・トゥ・バー": 0.35, "ワイパー": 0.35, "ドラゴンフラッグ": 0.70,
-          "スタンディングアブローラー": 0.80, "ジャックナイフ": 0.50,
-          "マウンテンクライマー": 0.50, "ヒールタッチ": 0.25, "フラッターキック": 0.25,
-          "バードドッグ": 0.20, "ベアクロール": 0.60,
-          // その他
-          "バーピー": 1.00, "ボックスジャンプ": 1.00,
-          "マッスルアップ": 1.00, "ロープクライム": 1.00
-        };
-        function bodyweightLoadRatio(name) {
-          var ratio = BODYWEIGHT_LOAD_RATIOS[name];
-          return typeof ratio === "number" ? ratio : null;
-        }
         // 候補の検索で使う別名。普段の呼び方でも見つかるようにする。
         var SEARCH_ALIASES = {
           "ベンチプレス": "BP バーベルベンチプレス",
@@ -1143,7 +1066,6 @@
           history: document.getElementById("history"),
           chartExercise: document.getElementById("chartExercise"),
           chartTitle: document.getElementById("chartTitle"),
-          bodyWeightInput: document.getElementById("bodyWeightInput"),
           bestBody: document.getElementById("bestBody"),
           chartBody: document.getElementById("chartBody"),
           chartNote: document.getElementById("chartNote"),
@@ -1340,15 +1262,6 @@
         var sidePrefs = (settings && typeof settings.sidePrefs === "object" && settings.sidePrefs)
           ? settings.sidePrefs : {}; // 種目ごとに最後に選んだ左右
         var bodyweightMode = false;
-        // 体重（任意）。入れていない場合は null で、総負荷量は表示しない。
-        function sanitizeBodyWeightKg(value) {
-          var n = Number(value);
-          if (!isFinite(n) || n <= 0 || n > 500) return null;
-          return Math.round(n * 10) / 10;
-        }
-        var userBodyWeightKg = sanitizeBodyWeightKg(
-          settings && typeof settings === "object" ? settings.bodyWeightKg : null
-        );
         var openDays = {}; // date -> true（展開中の日）
         var editingId = null; // 編集中のセットのid
 
@@ -1371,17 +1284,7 @@
         function oneRM(weight, reps) { return weight * (1 + reps / 30); }
         // 自重セット（旧記録で重量0と入れたものも自重として扱う）
         function isBodyweight(r) { return !!r.bodyweight || !(r.weight > 0); }
-        // 総負荷量（kg）の目安。体重が未入力、または負荷割合のない種目では null。
-        function totalLoadKg(exercise, totalReps) {
-          var ratio = bodyweightLoadRatio(exercise);
-          if (!userBodyWeightKg || ratio === null) return null;
-          return userBodyWeightKg * ratio * totalReps;
-        }
-        // 総負荷量は大きな数字になるため、整数に丸めて3桁区切りにする
-        function fmtTotalKg(n) {
-          return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-        }
-        // 自重メインセットを日ごとに合計する（自己ベストは1セットではなく1日の合計回数）。
+        // 自重メインセットを日ごとに合計する（前回の合計回数を出すため）。
         // 渡すセットはメインセットのみ（W-up除外）・左右で絞り込み済みのもの。
         function dailyBodyweightTotals(bodyweightSets) {
           var byDate = {};
@@ -1442,8 +1345,7 @@
             exercise: currentExercise(),
             side: selectedSide,
             sidePrefs: sidePrefs,
-            bodyweight: bodyweightMode,
-            bodyWeightKg: userBodyWeightKg
+            bodyweight: bodyweightMode
           };
           save(SETTINGS_KEY, settings);
         }
@@ -2173,7 +2075,7 @@
           renderBestAndChart(exercise);
         }
 
-        /* ---------- 自己ベスト・1RM推移グラフ ---------- */
+        /* ---------- 自己ベスト・推移グラフ・前回の合計回数 ---------- */
         function mainSetsFor(exercise, side) {
           return records.filter(function (r) {
             return r.exercise === exercise && !r.warmup && matchesSide(r, exercise, side);
@@ -2197,23 +2099,47 @@
           var timedExercise = isTimedExercise(exercise);
           var weightedSets = sets.filter(function (r) { return !isBodyweight(r); });
           var bodyweightSets = sets.filter(function (r) { return isBodyweight(r); });
-          // 自重だけの種目は、1セットの回数ではなく1日の合計回数の推移を表示する
-          var useDailyRepsChart = !timedExercise && !weightedSets.length && bodyweightSets.length > 0;
-          var useCountChart = timedExercise || useDailyRepsChart;
-          var bwDailyTotals = dailyBodyweightTotals(bodyweightSets);
+          // 自重だけの種目は自己ベストもグラフも出さず、前回の合計回数だけを表示する。
+          // 合計回数が多い日が必ず強いわけではないため、優劣の物差しにしない。
+          var bodyweightOnly = !timedExercise && !weightedSets.length && bodyweightSets.length > 0;
+          // 「前回」は前回の記録カードと同じ定義で、記録画面で選んでいる日より前に
+          // 最後にやった日。その日のメインセットの合計回数を出す（W-upは含めない）。
+          var prevBwDay = null;
+          if (!timedExercise && bodyweightSets.length) {
+            var selected = selectedDate();
+            var prevTotals = dailyBodyweightTotals(bodyweightSets.filter(function (r) {
+              return r.date < selected;
+            }));
+            if (prevTotals.length) prevBwDay = prevTotals[prevTotals.length - 1];
+          }
+          var showPrevTotalTitle = bodyweightOnly ||
+            (!sets.length && exercise && !timedExercise && isBodyweightExercise(exercise));
           els.chartTitle.textContent = timedExercise
             ? "自己ベスト・最長時間の推移"
-            : useDailyRepsChart
-              ? "自己ベスト・1日の合計回数の推移"
-              : "自己ベスト・1RMの推移";
+            : weightedSets.length
+              ? "自己ベスト・1RMの推移"
+              : showPrevTotalTitle
+                ? "前回の合計回数"
+                : "自己ベスト・推移";
 
-          if (!sets.length) {
+          function addNote(text) {
             var note = document.createElement("p");
             note.className = "empty-note";
-            note.textContent = exercise
-              ? "「" + displayName + "」のメインセットの記録がまだありません。記録すると自己ベストと推移が表示されます。"
-              : "種目を追加して選ぶと、自己ベストと推移がここに表示されます。";
+            note.textContent = text;
             els.bestBody.appendChild(note);
+          }
+
+          if (!sets.length) {
+            addNote(!exercise
+              ? "種目を追加して選ぶと、自己ベストや推移、前回の合計回数がここに表示されます。"
+              : showPrevTotalTitle
+                ? "「" + displayName + "」の前回のメインセットの記録はまだありません。"
+                : "「" + displayName + "」のメインセットの記録がまだありません。記録すると自己ベストと推移が表示されます。");
+            return;
+          }
+          if (bodyweightOnly && !prevBwDay) {
+            addNote("「" + displayName + "」の前回の合計回数はまだありません。" +
+              "選んでいる日より前のメインセットの記録があると、ここに表示されます。");
             return;
           }
 
@@ -2257,54 +2183,29 @@
               formatDate(best.date) + "・" + fmtNum(best.weight) + " kg × " + best.reps + " 回"
             );
           }
-          if (!timedExercise && bwDailyTotals.length) {
-            // 同じ合計回数の日が複数ある場合は、一番新しい日を表示する
-            var bestBwDay = bwDailyTotals.reduce(function (top, day) {
-              return day.reps >= top.reps ? day : top;
-            }, bwDailyTotals[0]);
+          if (prevBwDay) {
             addBestLine(
-              weightedSets.length
-                ? "自己ベスト（自重・1日の合計回数）"
-                : "自己ベスト（1日の合計回数）",
-              bestBwDay.reps + " 回",
-              formatDate(bestBwDay.date) + "・メイン" + bestBwDay.setCount + "セットの合計"
+              weightedSets.length ? "前回の合計回数（自重）" : "前回の合計回数",
+              prevBwDay.reps + " 回",
+              formatDate(prevBwDay.date) + "・メイン" + prevBwDay.setCount + "セットの合計"
             );
-            // 体重を入れている人だけ、その日の総負荷量も表示する
-            var bestLoad = totalLoadKg(exercise, bestBwDay.reps);
-            if (bestLoad !== null) {
-              addBestLine(
-                "総負荷量（自己ベストの日）",
-                "約" + fmtTotalKg(bestLoad) + " kg",
-                "体重" + fmtNum(userBodyWeightKg) + " kg × 負荷割合" +
-                  Math.round(bodyweightLoadRatio(exercise) * 100) + "% × " +
-                  bestBwDay.reps + " 回の目安"
-              );
-            }
           }
+          // 自重だけの種目はここまで。推移グラフは表示しない。
+          if (bodyweightOnly) return;
 
-          // 日ごとの値（加重は最大推定1RM、自重は合計回数、時間種目は最長時間）
-          var points;
-          if (useDailyRepsChart) {
-            points = bwDailyTotals.map(function (day) {
-              return {
-                date: day.date, value: day.reps,
-                time: new Date(day.date + "T00:00:00").getTime()
-              };
-            });
-          } else {
-            var chartSets = timedExercise ? sets : weightedSets;
-            function metric(r) { return timedExercise ? r.reps : oneRM(r.weight, r.reps); }
-            var byDate = {};
-            chartSets.forEach(function (r) {
-              var v = metric(r);
-              if (!byDate[r.date] || v > byDate[r.date]) byDate[r.date] = v;
-            });
-            points = Object.keys(byDate).sort().map(function (date) {
-              return { date: date, value: byDate[date], time: new Date(date + "T00:00:00").getTime() };
-            });
-          }
-          var unitLabel = timedExercise ? "秒" : useDailyRepsChart ? "回" : "kg";
-          function fmtValue(v) { return useCountChart ? String(Math.round(v)) : fmtNum(v); }
+          // 日ごとの値（加重は最大推定1RM、時間種目は最長時間）
+          var chartSets = timedExercise ? sets : weightedSets;
+          function metric(r) { return timedExercise ? r.reps : oneRM(r.weight, r.reps); }
+          var byDate = {};
+          chartSets.forEach(function (r) {
+            var v = metric(r);
+            if (!byDate[r.date] || v > byDate[r.date]) byDate[r.date] = v;
+          });
+          var points = Object.keys(byDate).sort().map(function (date) {
+            return { date: date, value: byDate[date], time: new Date(date + "T00:00:00").getTime() };
+          });
+          var unitLabel = timedExercise ? "秒" : "kg";
+          function fmtValue(v) { return timedExercise ? String(Math.round(v)) : fmtNum(v); }
 
           var W = 640, H = 280;
           var mL = 54, mR = 18, mT = 16, mB = 38;
@@ -2312,7 +2213,7 @@
           var values = points.map(function (pt) { return pt.value; });
           var yMax = Math.max.apply(null, values);
           var yMin = Math.min.apply(null, values);
-          var padY = useCountChart
+          var padY = timedExercise
             ? Math.max(1, (yMax - yMin) * 0.2)
             : Math.max(2.5, (yMax - yMin) * 0.2);
           yMax += padY;
@@ -2327,8 +2228,7 @@
           var svg = svgEl("svg", {
             viewBox: "0 0 " + W + " " + H,
             role: "img",
-            "aria-label": displayName + (timedExercise ? "の最長時間の推移グラフ"
-              : useDailyRepsChart ? "の1日の合計回数の推移グラフ" : "の推定1RMの推移グラフ")
+            "aria-label": displayName + (timedExercise ? "の最長時間の推移グラフ" : "の推定1RMの推移グラフ")
           });
 
           // 横グリッドとy軸ラベル（4本）
@@ -2391,24 +2291,14 @@
 
           els.chartBody.appendChild(svg);
           var latest = points[points.length - 1];
-          var metricName = timedExercise ? "最長時間" : useDailyRepsChart ? "合計回数" : "最大推定1RM";
+          var metricName = timedExercise ? "最長時間" : "最大推定1RM";
           els.chartNote.textContent = points.length === 1
             ? "各日のメインセットの" + metricName + "を表示しています。別の日にも記録すると推移の線が引かれます。"
             : "各日のメインセットの" + metricName + "（" + points.length + "日分）。最新は" +
               formatDate(latest.date) + "の" + fmtValue(latest.value) + " " + unitLabel + "です。";
-          if (useDailyRepsChart) {
-            var latestLoad = totalLoadKg(exercise, latest.value);
-            if (latestLoad !== null) {
-              els.chartNote.textContent += "最新日の総負荷量は約" + fmtTotalKg(latestLoad) + " kgです。";
-            } else if (userBodyWeightKg) {
-              els.chartNote.textContent += "この種目は負荷割合が未設定のため、総負荷量は表示されません。";
-            }
-          }
           if (!timedExercise && weightedSets.length && bodyweightSets.length) {
-            els.chartNote.textContent += "自重セットは1RMの対象に含めていません。自重の自己ベストは1日の合計回数で表示しています。";
-            if (userBodyWeightKg && bodyweightLoadRatio(exercise) === null) {
-              els.chartNote.textContent += "この種目は負荷割合が未設定のため、総負荷量は表示されません。";
-            }
+            els.chartNote.textContent += "自重セットは1RMの対象に含めていません。" +
+              (prevBwDay ? "自重分は前回の合計回数だけを表示しています。" : "");
           }
         }
 
@@ -2444,7 +2334,7 @@
         });
 
         els.exportBtn.addEventListener("click", function () {
-          if (!records.length && !myExercises.length && !userBodyWeightKg) {
+          if (!records.length && !myExercises.length) {
             showBackupStatus("まだ記録も種目もないので、書き出すものがありません。", true);
             return;
           }
@@ -2453,8 +2343,7 @@
             version: 2,
             exportedAt: new Date().toISOString(),
             records: records,
-            myExercises: myExercises,
-            bodyWeightKg: userBodyWeightKg
+            myExercises: myExercises
           };
           var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
           var url = URL.createObjectURL(blob);
@@ -2541,17 +2430,7 @@
                 exercisesAdded++;
               }
             });
-            // 体重は、読み込み先で空欄の場合だけ引き継ぐ（今の入力を上書きしない）
-            var importedBodyWeightKg = sanitizeBodyWeightKg(
-              data && !Array.isArray(data) ? data.bodyWeightKg : null
-            );
-            var bodyWeightAdopted = false;
-            if (!userBodyWeightKg && importedBodyWeightKg) {
-              userBodyWeightKg = importedBodyWeightKg;
-              els.bodyWeightInput.value = fmtNum(userBodyWeightKg);
-              bodyWeightAdopted = true;
-            }
-            if (added || exercisesAdded || bodyWeightAdopted) {
+            if (added || exercisesAdded) {
               records.sort(function (a, b) { return a.ts - b.ts; });
               save(RECORDS_KEY, records);
               saveMyExercises();
@@ -2585,11 +2464,10 @@
             showBackupStatus(
               added + "件の記録を読み込みました。" +
               (exercisesAdded ? exercisesAdded + "種目をリストに追加しました。" : "") +
-              (bodyWeightAdopted ? "体重も引き継ぎました。" : "") +
               (skipped ? "（すでにあった記録など" + skipped + "件は追加していません）" : ""),
-              added === 0 && exercisesAdded === 0 && !bodyWeightAdopted
+              added === 0 && exercisesAdded === 0
             );
-            if (added || exercisesAdded || bodyWeightAdopted) showToast("記録を読み込みました");
+            if (added || exercisesAdded) showToast("記録を読み込みました");
           };
           reader.onerror = function () {
             showBackupStatus("ファイルを読み込めませんでした。もう一度試してください。", true);
@@ -2842,34 +2720,17 @@
             return r.date <= date;
           });
           var prevWeighted = prevSets.filter(function (r) { return !isBodyweight(r); });
-          var prevBodyweight = prevSets.filter(function (r) { return isBodyweight(r); });
           var prevBest = prevWeighted.length
             ? Math.max.apply(null, prevWeighted.map(function (r) { return oneRM(r.weight, r.reps); }))
             : null;
-          // 自重は1日の合計回数で比べる。その日より前の日の合計の最大を、
-          // このセットで初めて超えたときだけ自己ベスト更新とする
-          // （超えたあとのセットでも毎回知らせないため）。
-          var prevDayTotals = dailyBodyweightTotals(prevBodyweight.filter(function (r) {
-            return r.date < date;
-          }));
-          var prevBestDayReps = prevDayTotals.length
-            ? Math.max.apply(null, prevDayTotals.map(function (day) { return day.reps; }))
-            : null;
-          var sameDayRepsBefore = prevBodyweight.reduce(function (sum, r) {
-            return sum + (r.date === date ? r.reps : 0);
-          }, 0);
-          var sameDayRepsAfter = sameDayRepsBefore + record.reps;
           var timedRecord = isTimedExercise(exercise);
           var prevBestSec = prevSets.length
             ? Math.max.apply(null, prevSets.map(function (r) { return r.reps; }))
             : null;
-          var isNewBest = !record.warmup && (timedRecord
+          // 自重は自己ベストの対象にしないため、更新の知らせも出さない
+          var isNewBest = !record.warmup && !record.bodyweight && (timedRecord
             ? prevBestSec !== null && record.reps > prevBestSec
-            : record.bodyweight
-              ? prevBestDayReps !== null &&
-                sameDayRepsBefore <= prevBestDayReps &&
-                sameDayRepsAfter > prevBestDayReps
-              : prevBest !== null && oneRM(record.weight, record.reps) > prevBest);
+            : prevBest !== null && oneRM(record.weight, record.reps) > prevBest);
 
           records.push(record);
           save(RECORDS_KEY, records);
@@ -2893,16 +2754,10 @@
             els.timerCard.scrollIntoView({ behavior: "smooth", block: "start" });
           }
           var tail = isToday ? "レスト開始！" : formatDate(date) + "に記録しました。";
-          var newBestLoad = record.bodyweight && !timedRecord
-            ? totalLoadKg(exercise, sameDayRepsAfter) : null;
           showToast(isNewBest
             ? (timedRecord
                 ? "自己ベスト更新！最長 " + record.reps + "秒。" + tail
-                : record.bodyweight
-                  ? "自己ベスト更新！1日の合計 " + sameDayRepsAfter + "回" +
-                    (newBestLoad !== null ? "（総負荷量 約" + fmtTotalKg(newBestLoad) + " kg）" : "") +
-                    "。" + tail
-                  : "自己ベスト更新！推定1RM " + fmtNum(oneRM(record.weight, record.reps)) + " kg。" + tail)
+                : "自己ベスト更新！推定1RM " + fmtNum(oneRM(record.weight, record.reps)) + " kg。" + tail)
             : (wasWarmup ? "W-up" : "セット") +
               (isToday ? "を記録しました。レスト開始！" : "を" + formatDate(date) + "に記録しました。"));
         });
@@ -2945,17 +2800,6 @@
           saveSettings();
           renderPlaces();
         });
-        // 体重は任意。入力・削除のたびに総負荷量の表示を切り替える。
-        // 入力中は欄の値を書き換えない（「65.」のような途中入力を邪魔しないため）。
-        els.bodyWeightInput.addEventListener("input", function () {
-          userBodyWeightKg = sanitizeBodyWeightKg(els.bodyWeightInput.value);
-          saveSettings();
-          renderBestAndChart(currentExercise());
-        });
-        els.bodyWeightInput.addEventListener("change", function () {
-          els.bodyWeightInput.value = userBodyWeightKg ? fmtNum(userBodyWeightKg) : "";
-        });
-
         /* ---------- 初期化 ---------- */
         PARTS.forEach(function (part) {
           var opt = document.createElement("option");
@@ -2980,7 +2824,6 @@
             applyDefaultBodyweight();
           }
         }
-        if (userBodyWeightKg) els.bodyWeightInput.value = fmtNum(userBodyWeightKg);
         checkPrivateTab();
         renderHomeHint();
         renderTimer();
