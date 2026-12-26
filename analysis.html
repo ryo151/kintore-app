@@ -1,0 +1,1143 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>筋トレ分析</title>
+<style>
+  :root{
+    --bg:#050807;
+    --panel:#0c120d;
+    --panel2:#101810;
+    --line:#1d2b1f;
+    --line-soft:#16211a;
+    --text:#e8f3ea;
+    --muted:#93a89a;
+    --faint:#64766a;
+    --green:#3ddc84;
+    --green-dim:#1f7a4d;
+    --green-deep:#123d27;
+    --green-pale:#b9f4d2;
+    --warn:#e8c476;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+    font-size:15px;line-height:1.65;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+  h1,h2,h3{margin:0;line-height:1.35}
+  p{margin:0}
+  button{font:inherit;cursor:pointer}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* ---------- 読み込み ---------- */
+  .loader{
+    border:1.5px dashed #2a4a33;border-radius:var(--radius);
+    background:var(--panel);padding:28px 20px;text-align:center;
+    transition:border-color .15s,background .15s;
+  }
+  .loader.drag{border-color:var(--green);background:var(--panel2)}
+  .loader h1{font-size:20px;font-weight:700}
+  .loader .lead{color:var(--muted);margin:8px auto 0;max-width:560px;font-size:14px}
+  .pick-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    margin-top:20px;min-height:48px;padding:12px 28px;border:none;border-radius:10px;
+    background:var(--green);color:#04150b;font-weight:700;font-size:16px;
+  }
+  .pick-btn:active{transform:translateY(1px)}
+  .loader .note{color:var(--faint);font-size:12.5px;margin-top:14px}
+  .loader .cols{color:var(--faint);font-size:12.5px;margin-top:4px;word-break:break-all}
+  .error{
+    display:none;margin-top:16px;padding:12px 14px;border-radius:10px;text-align:left;
+    border:1px solid #5a4632;background:#1c150c;color:var(--warn);font-size:14px;
+  }
+  .error.show{display:block}
+  .features{
+    margin:22px 0 0;padding:0;list-style:none;text-align:left;
+    display:grid;grid-template-columns:1fr;gap:0;
+  }
+  @media(min-width:640px){.features{grid-template-columns:1fr 1fr;column-gap:28px}}
+  .features li{
+    display:flex;gap:12px;padding:10px 2px;border-top:1px solid var(--line-soft);
+    font-size:14px;color:var(--muted);
+  }
+  .features .no{color:var(--green);font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+  .features b{color:var(--text);font-weight:600}
+
+  /* ---------- ファイルバー / 概要 ---------- */
+  .filebar{
+    display:none;flex-wrap:wrap;align-items:center;gap:10px;
+    padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);
+  }
+  .filebar.show{display:flex}
+  .filebar .fname{font-weight:600;word-break:break-all;flex:1 1 180px;min-width:0}
+  .filebar .fname small{display:block;color:var(--faint);font-weight:400;font-size:12px}
+  .ghost-btn{
+    min-height:40px;padding:8px 16px;border-radius:9px;
+    border:1px solid #2a4a33;background:transparent;color:var(--green-pale);font-size:14px;
+  }
+  .ghost-btn:active{background:var(--green-deep)}
+  .overview{
+    display:none;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px;
+  }
+  .overview.show{display:grid}
+  @media(min-width:640px){.overview{grid-template-columns:repeat(5,1fr)}}
+  .stat{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:12px 14px}
+  .stat .label{color:var(--faint);font-size:12px}
+  .stat .value{font-size:21px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .stat .value small{font-size:13px;color:var(--muted);font-weight:500}
+  .stat .sub{color:var(--muted);font-size:12px;margin-top:1px}
+
+  /* ---------- セクション ---------- */
+  section.card{
+    display:none;margin-top:16px;border:1px solid var(--line);border-radius:var(--radius);
+    background:var(--panel);padding:20px 18px;
+  }
+  section.card.show{display:block}
+  .sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .sec-head .no{color:var(--green);font-weight:700;font-variant-numeric:tabular-nums}
+  .sec-head h2{font-size:18px;font-weight:700}
+  .sec-desc{color:var(--muted);font-size:13.5px;margin-top:6px}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+  .controls .ctl-label{color:var(--faint);font-size:12.5px;margin-right:2px}
+  .chip{
+    min-height:38px;padding:7px 15px;border-radius:999px;font-size:14px;
+    border:1px solid #2a4a33;background:transparent;color:var(--muted);
+  }
+  .chip[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#04150b;font-weight:700}
+  .chart{margin-top:16px}
+  .chart svg{display:block;width:100%;height:auto}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;color:var(--muted);font-size:12.5px}
+  .legend .sw{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .insight{
+    margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--panel2);
+    border:1px solid var(--line-soft);font-size:14px;
+  }
+  .insight .tag{color:var(--green);font-weight:700;margin-right:8px}
+  .insight.caution .tag{color:var(--warn)}
+  .mini-stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:14px}
+  .mini-stats .ms .label{color:var(--faint);font-size:12px}
+  .mini-stats .ms .value{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .mini-stats .ms .value small{font-size:12.5px;color:var(--muted);font-weight:500}
+  .empty-msg{color:var(--muted);padding:18px 4px 6px;font-size:14px}
+  details{margin-top:14px;border-top:1px solid var(--line-soft)}
+  summary{
+    min-height:42px;display:flex;align-items:center;cursor:pointer;
+    color:var(--green-pale);font-size:14px;list-style:none;
+  }
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"＋";margin-left:auto;color:var(--faint)}
+  details[open] summary::after{content:"－"}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+  th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--line-soft)}
+  th{color:var(--faint);font-weight:500;font-size:12px}
+  th:first-child,td:first-child{text-align:left}
+  .foot-note{color:var(--faint);font-size:12.5px;margin-top:12px}
+
+  /* ---------- 部位バランス ---------- */
+  .balance-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+  @media(min-width:720px){.balance-grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center}}
+  .bars{display:flex;flex-direction:column;gap:9px}
+  .bar-row{display:grid;grid-template-columns:52px 1fr 86px;align-items:center;gap:10px;font-size:13.5px}
+  .bar-row .part{color:var(--text)}
+  .bar-track{height:14px;border-radius:4px;background:#141d15;overflow:hidden}
+  .bar-fill{height:100%;border-radius:4px;background:var(--green)}
+  .bar-fill.zero{background:transparent}
+  .bar-row .val{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .bar-row .val b{color:var(--text)}
+
+  /* ---------- ヒートマップ ---------- */
+  .heat-scroll{margin-top:16px}
+  .heat-months,.heat-body{display:grid;grid-template-columns:20px 1fr;gap:6px}
+  .heat-months .mlabels{position:relative;height:18px}
+  .heat-months .mlabels span{
+    position:absolute;top:0;transform:translateX(0);color:var(--faint);font-size:11px;white-space:nowrap;
+  }
+  .heat-days{display:grid;grid-template-rows:repeat(7,1fr);gap:2px}
+  .heat-days span{color:var(--faint);font-size:10.5px;display:flex;align-items:center;line-height:1}
+  .heat-grid{display:grid;gap:2px}
+  @media(max-width:560px){.heat-grid{gap:1px}.heat-days{gap:1px}}
+  .heat-cell{aspect-ratio:1;border-radius:2px;background:#131b14;min-width:0}
+  .heat-cell.l1{background:#14532d}
+  .heat-cell.l2{background:#1f7a4d}
+  .heat-cell.l3{background:#2fae66}
+  .heat-cell.l4{background:var(--green)}
+  .heat-cell.out{background:transparent}
+  .heat-legend{display:flex;align-items:center;gap:5px;margin-top:12px;color:var(--faint);font-size:12px;flex-wrap:wrap}
+  .heat-legend .heat-cell{width:13px;height:13px;flex:none}
+  .month-bars{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-top:18px;align-items:end}
+  .month-bar{text-align:center}
+  .month-bar .track{height:52px;display:flex;align-items:flex-end;justify-content:center}
+  .month-bar .fill{width:100%;max-width:26px;border-radius:3px 3px 0 0;background:var(--green-dim);min-height:2px}
+  .month-bar .fill.zero{background:#141d15}
+  .month-bar .m{color:var(--faint);font-size:11px;margin-top:4px}
+  .month-bar .d{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+
+  /* ---------- 休息 / 予測 ---------- */
+  .cat-bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:18px}
+  .cat-bar{text-align:center}
+  .cat-bar .track{height:120px;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line)}
+  .cat-bar .fill{width:64%;max-width:84px;border-radius:6px 6px 0 0;background:var(--green);min-height:3px}
+  .cat-bar.dim .fill{background:var(--green-dim)}
+  .cat-bar .v{font-weight:700;font-size:17px;margin-bottom:6px;font-variant-numeric:tabular-nums}
+  .cat-bar .v small{color:var(--muted);font-size:12px;font-weight:500}
+  .cat-bar .name{margin-top:8px;font-size:13.5px}
+  .cat-bar .n{color:var(--faint);font-size:12px}
+  .forecast-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+  @media(min-width:640px){.forecast-grid{grid-template-columns:repeat(4,1fr)}}
+  .forecast-grid .stat{background:var(--panel2)}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <!-- 読み込み -->
+  <div class="loader" id="loader">
+    <h1>CSVを読み込んで分析する</h1>
+    <p class="lead">筋トレ記録アプリから書き出したCSVを読み込むと、回数の変化・部位のバランス・年間ヒートマップ・休息との関係・推定1RMの予測を表示します。</p>
+    <button type="button" class="pick-btn" id="pickBtn">CSVファイルを選ぶ</button>
+    <input type="file" id="fileInput" accept=".csv,text/csv" class="sr-only" aria-label="CSVファイルを選ぶ" />
+    <p class="note">ここにファイルをドラッグ＆ドロップしても読み込めます。CSVはこのブラウザの中だけで処理し、どこにも送信しません。</p>
+    <p class="cols">想定する列：日付、場所、部位、種目、左右、重量(kg)、自重かどうか、回数または秒数、ウォーミングアップかどうか</p>
+    <div class="error" id="errorBox" role="alert"></div>
+    <ul class="features">
+      <li><span class="no">01</span><span><b>自重種目の変化</b>　1日の合計回数と1セットあたりの回数の推移</span></li>
+      <li><span class="no">02</span><span><b>部位のバランス</b>　胸・背中・脚・お尻・肩・腕・腹筋・その他の割合</span></li>
+      <li><span class="no">03</span><span><b>年間ヒートマップ</b>　やった日が色で埋まっていくカレンダー</span></li>
+      <li><span class="no">04</span><span><b>休息と調子</b>　休んだ翌日と連続日の回数の違い</span></li>
+      <li><span class="no">05</span><span><b>推定1RMと予測</b>　種目ごとの伸びと、今のペースでの将来予測</span></li>
+    </ul>
+  </div>
+
+  <!-- 読み込み後 -->
+  <div class="filebar" id="filebar">
+    <div class="fname"><span id="fileName"></span><small id="fileMeta"></small></div>
+    <button type="button" class="ghost-btn" id="reloadBtn">別のCSVを読み込む</button>
+    <button type="button" class="ghost-btn" id="clearBtn">クリア</button>
+  </div>
+  <div class="overview" id="overview" aria-live="polite"></div>
+
+  <section class="card" id="sec-bw"></section>
+  <section class="card" id="sec-balance"></section>
+  <section class="card" id="sec-heat"></section>
+  <section class="card" id="sec-rest"></section>
+  <section class="card" id="sec-rm"></section>
+
+  <p class="foot-note" id="globalNote" style="display:none;margin-top:18px">
+    集計ではウォーミングアップのセットを除いています。回数または秒数の列は、記録された数値をそのまま使っています（秒数で記録した種目は秒として読んでください）。
+  </p>
+</main>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= ユーティリティ ================= */
+var DAY = 86400000;
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function fmt(n, digits){
+  if (n == null || !isFinite(n)) return "—";
+  var d = digits == null ? 0 : digits;
+  return Number(n).toLocaleString("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+function fmtTrim(n, digits){
+  if (n == null || !isFinite(n)) return "—";
+  var s = Number(n).toFixed(digits == null ? 1 : digits);
+  if (s.indexOf(".") >= 0) s = s.replace(/0+$/,"").replace(/\.$/,"");
+  return s;
+}
+function dateKey(y,m,d){ return y + "-" + String(m).padStart(2,"0") + "-" + String(d).padStart(2,"0"); }
+function keyToParts(key){ var p = key.split("-"); return {y:+p[0], m:+p[1], d:+p[2]}; }
+function keyToT(key){ var p = keyToParts(key); return Date.UTC(p.y, p.m-1, p.d); }
+function tToKey(t){
+  var dt = new Date(t);
+  return dateKey(dt.getUTCFullYear(), dt.getUTCMonth()+1, dt.getUTCDate());
+}
+function fmtDate(key){
+  var p = keyToParts(key);
+  return p.y + "年" + p.m + "月" + p.d + "日";
+}
+function fmtDateShort(key){
+  var p = keyToParts(key);
+  return p.m + "/" + p.d;
+}
+function mean(arr){ return arr.length ? arr.reduce(function(a,b){return a+b;},0)/arr.length : null; }
+function regression(points){ /* points: [{x,y}] */
+  var n = points.length;
+  if (n < 2) return null;
+  var mx = mean(points.map(function(p){return p.x;}));
+  var my = mean(points.map(function(p){return p.y;}));
+  var sxy = 0, sxx = 0, syy = 0;
+  points.forEach(function(p){
+    sxy += (p.x-mx)*(p.y-my); sxx += (p.x-mx)*(p.x-mx); syy += (p.y-my)*(p.y-my);
+  });
+  if (sxx === 0) return null;
+  var slope = sxy/sxx;
+  var intercept = my - slope*mx;
+  var r2 = syy === 0 ? 1 : (sxy*sxy)/(sxx*syy);
+  return {slope:slope, intercept:intercept, r2:r2};
+}
+function niceCeil(v){
+  if (!(v > 0)) return 1;
+  var mag = Math.pow(10, Math.floor(Math.log10(v)));
+  var norm = v/mag;
+  var step = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+  return step*mag;
+}
+
+/* ================= CSV解析 ================= */
+function parseCSV(text){
+  var rows = [], row = [], field = "", inQuotes = false, i, c;
+  text = text.replace(/^\uFEFF/, "");
+  for (i = 0; i < text.length; i++){
+    c = text[i];
+    if (inQuotes){
+      if (c === '"'){
+        if (text[i+1] === '"'){ field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else if (c === '"'){
+      inQuotes = true;
+    } else if (c === ","){
+      row.push(field); field = "";
+    } else if (c === "\n" || c === "\r"){
+      if (c === "\r" && text[i+1] === "\n") i++;
+      row.push(field); field = "";
+      rows.push(row); row = [];
+    } else field += c;
+  }
+  if (field !== "" || row.length){ row.push(field); rows.push(row); }
+  return rows.filter(function(r){
+    return r.some(function(f){ return String(f).trim() !== ""; });
+  });
+}
+
+var PART_CATEGORIES = ["胸","背中","脚","お尻","肩","腕","腹筋","その他"];
+function normalizePart(raw){
+  var s = String(raw || "").trim();
+  if (!s) return "その他";
+  if (PART_CATEGORIES.indexOf(s) >= 0) return s;
+  if (/胸|大胸/.test(s)) return "胸";
+  if (/背中|背|広背|僧帽/.test(s)) return "背中";
+  if (/お尻|臀|尻|ヒップ/.test(s)) return "お尻";
+  if (/脚|下半身|大腿|ふくらはぎ|カーフ|ハム|太もも/.test(s)) return "脚";
+  if (/肩|三角筋/.test(s)) return "肩";
+  if (/腕|上腕|前腕|二頭|三頭/.test(s)) return "腕";
+  if (/腹|体幹|コア/.test(s)) return "腹筋";
+  return "その他";
+}
+function parseBool(v){
+  var s = String(v == null ? "" : v).trim().toLowerCase();
+  return s === "はい" || s === "true" || s === "1" || s === "○" || s === "◯" || s === "yes" || s === "y";
+}
+function parseDateKey(v){
+  var s = String(v == null ? "" : v).trim();
+  var m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (!m) return null;
+  var y = +m[1], mo = +m[2], d = +m[3];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  var dt = new Date(Date.UTC(y, mo-1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo-1 || dt.getUTCDate() !== d) return null;
+  return dateKey(y, mo, d);
+}
+
+function rowsFromCSV(text){
+  var table = parseCSV(text);
+  if (!table.length) throw new Error("CSVの中身が空でした。");
+  var header = table[0].map(function(h){ return String(h).replace(/^\uFEFF/,"").trim(); });
+  function findCol(names){
+    for (var i = 0; i < header.length; i++){
+      if (names.indexOf(header[i]) >= 0) return i;
+    }
+    return -1;
+  }
+  var col = {
+    date: findCol(["日付","date","Date"]),
+    place: findCol(["場所"]),
+    part: findCol(["部位"]),
+    exercise: findCol(["種目"]),
+    side: findCol(["左右"]),
+    weight: findCol(["重量(kg)","重量（kg）","重量"]),
+    bodyweight: findCol(["自重かどうか","自重"]),
+    reps: findCol(["回数または秒数","回数","秒数"]),
+    warmup: findCol(["ウォーミングアップかどうか","ウォーミングアップ"])
+  };
+  var missing = [];
+  if (col.date < 0) missing.push("日付");
+  if (col.exercise < 0) missing.push("種目");
+  if (col.reps < 0) missing.push("回数または秒数");
+  if (missing.length){
+    throw new Error("必要な列（" + missing.join("、") + "）が見つかりませんでした。読み取れた列は「" + header.join("、") + "」です。記録アプリの「CSVで書き出す」で作ったファイルを選んでください。");
+  }
+  var rows = [], skipped = 0;
+  for (var i = 1; i < table.length; i++){
+    var r = table[i];
+    function get(idx){ return idx >= 0 && idx < r.length ? String(r[idx]).trim() : ""; }
+    var key = parseDateKey(get(col.date));
+    var exercise = get(col.exercise);
+    var reps = parseFloat(get(col.reps));
+    if (!key || !exercise || !isFinite(reps)){ skipped++; continue; }
+    var weight = parseFloat(get(col.weight));
+    rows.push({
+      key: key,
+      t: keyToT(key),
+      place: get(col.place),
+      part: normalizePart(get(col.part)),
+      exercise: exercise,
+      side: get(col.side),
+      weight: isFinite(weight) ? weight : null,
+      bodyweight: col.bodyweight >= 0 ? parseBool(get(col.bodyweight)) : !(isFinite(weight) && weight > 0),
+      reps: reps,
+      warmup: col.warmup >= 0 ? parseBool(get(col.warmup)) : false
+    });
+  }
+  if (!rows.length) throw new Error("読み取れる記録がありませんでした。日付・種目・回数が入っているか確認してください。");
+  rows.sort(function(a,b){ return a.t - b.t; });
+  return {rows: rows, skipped: skipped};
+}
+
+/* ================= 状態 ================= */
+var state = {
+  rows: [], active: [], fileName: "", skipped: 0,
+  bwExercise: null,
+  balanceMetric: "sets", balancePeriod: "all",
+  heatYear: null,
+  restExercise: null,
+  rmExercise: null
+};
+
+function exerciseDays(rows){
+  var map = {};
+  rows.forEach(function(r){
+    if (!map[r.exercise]) map[r.exercise] = {days:{}, sets:0};
+    map[r.exercise].days[r.key] = true;
+    map[r.exercise].sets++;
+  });
+  return Object.keys(map).map(function(name){
+    return {name:name, days:Object.keys(map[name].days).length, sets:map[name].sets};
+  }).sort(function(a,b){
+    return b.days - a.days || b.sets - a.sets || a.name.localeCompare(b.name,"ja");
+  });
+}
+function dailyStats(rows){
+  var map = {};
+  rows.forEach(function(r){
+    if (!map[r.key]) map[r.key] = {key:r.key, t:r.t, sets:0, total:0, max:-Infinity, list:[]};
+    var d = map[r.key];
+    d.sets++; d.total += r.reps; d.max = Math.max(d.max, r.reps); d.list.push(r.reps);
+  });
+  return Object.keys(map).sort().map(function(k){
+    var d = map[k];
+    d.avg = d.total / d.sets;
+    return d;
+  });
+}
+function chipsHTML(items, current, attr){
+  return items.map(function(it){
+    var value = typeof it === "string" ? it : it.value;
+    var label = typeof it === "string" ? it : it.label;
+    return '<button type="button" class="chip" data-' + attr + '="' + esc(value) + '" aria-pressed="' +
+      (value === current ? "true" : "false") + '">' + esc(label) + "</button>";
+  }).join("");
+}
+
+/* ================= SVGチャート部品 ================= */
+function xLabelsSVG(x0, x1, tMin, tMax, y){
+  var spanDays = (tMax - tMin)/DAY;
+  var count = spanDays <= 2 ? 2 : 5;
+  var out = "";
+  for (var i = 0; i < count; i++){
+    var f = count === 1 ? 0 : i/(count-1);
+    var t = tMin + (tMax - tMin)*f;
+    var key = tToKey(Math.round(t/DAY)*DAY);
+    var p = keyToParts(key);
+    var label = spanDays > 300 ? p.y + "/" + p.m : p.m + "/" + p.d;
+    var anchor = i === 0 ? "start" : i === count-1 ? "end" : "middle";
+    out += '<text x="' + (x0 + (x1-x0)*f).toFixed(1) + '" y="' + y + '" fill="#64766a" font-size="11" text-anchor="' + anchor + '">' + label + "</text>";
+  }
+  return out;
+}
+function yGridSVG(x0, x1, yTop, yBottom, yMax, unit){
+  var out = "";
+  for (var i = 0; i <= 4; i++){
+    var v = yMax * i/4;
+    var y = yBottom - (yBottom - yTop) * i/4;
+    out += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) +
+      '" stroke="' + (i === 0 ? "#2a3d2d" : "#16211a") + '" stroke-width="1"/>';
+    out += '<text x="' + (x0-6) + '" y="' + (y+4).toFixed(1) + '" fill="#64766a" font-size="11" text-anchor="end">' +
+      fmtTrim(v, v < 10 && v % 1 !== 0 ? 1 : 0) + "</text>";
+  }
+  if (unit){
+    out += '<text x="' + x0 + '" y="' + (yTop-8) + '" fill="#64766a" font-size="11">' + esc(unit) + "</text>";
+  }
+  return out;
+}
+
+/* ================= 01 自重種目 ================= */
+function renderBodyweight(){
+  var el = document.getElementById("sec-bw");
+  var bwRows = state.active.filter(function(r){ return r.bodyweight; });
+  var head = '<div class="sec-head"><span class="no">01</span><h2>自重種目の変化</h2></div>' +
+    '<p class="sec-desc">1日の合計回数（上）と、1セットあたりの平均回数（下）の推移です。合計が同じでも、少ないセット数でこなせるようになれば下のグラフが上がります。</p>';
+  if (!bwRows.length){
+    el.innerHTML = head + '<p class="empty-msg">自重種目の記録がありません。自重かどうかが「はい」の記録が入ると、ここに表示されます。</p>';
+    return;
+  }
+  var list = exerciseDays(bwRows);
+  if (!state.bwExercise || !list.some(function(x){return x.name===state.bwExercise;})){
+    state.bwExercise = list[0].name;
+  }
+  var rows = bwRows.filter(function(r){ return r.exercise === state.bwExercise; });
+  var days = dailyStats(rows);
+  var totalAll = days.reduce(function(a,d){return a+d.total;},0);
+  var spanDays = days.length > 1 ? Math.round((days[days.length-1].t - days[0].t)/DAY) : 0;
+
+  /* チャート */
+  var W = 880, padL = 46, padR = 14;
+  var topY = 26, topH = 150, gapY = 34, botH = 120, labelH = 22;
+  var H = topY + topH + gapY + botH + labelH;
+  var tMin = days[0].t, tMax = days[days.length-1].t;
+  if (tMax === tMin){ tMin -= DAY; tMax += DAY; }
+  var x0 = padL, x1 = W - padR;
+  function X(t){ return x0 + (x1-x0) * (t - tMin)/(tMax - tMin); }
+  var totalMax = niceCeil(Math.max.apply(null, days.map(function(d){return d.total;})) * 1.05);
+  var avgMax = niceCeil(Math.max.apply(null, days.map(function(d){return d.max;})) * 1.1);
+  var barW = Math.max(3, Math.min(26, (x1-x0)/Math.max(days.length,1) * 0.55));
+
+  var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(state.bwExercise) + 'の合計回数と1セット平均の推移">';
+  svg += yGridSVG(x0, x1, topY, topY+topH, totalMax, "1日の合計");
+  days.forEach(function(d){
+    var h = topH * d.total/totalMax;
+    svg += '<rect x="' + (X(d.t)-barW/2).toFixed(1) + '" y="' + (topY+topH-h).toFixed(1) + '" width="' + barW.toFixed(1) +
+      '" height="' + h.toFixed(1) + '" rx="2" fill="#2fae66"><title>' + fmtDate(d.key) + " 合計" + fmt(d.total) + "回（" + d.sets + "セット）</title></rect>";
+  });
+  var botY = topY + topH + gapY;
+  svg += yGridSVG(x0, x1, botY, botY+botH, avgMax, "1セット平均・最大");
+  function Yavg(v){ return botY + botH - botH * v/avgMax; }
+  if (days.length > 1){
+    svg += '<polyline fill="none" stroke="#3ddc84" stroke-width="2.5" stroke-linejoin="round" points="' +
+      days.map(function(d){ return X(d.t).toFixed(1) + "," + Yavg(d.avg).toFixed(1); }).join(" ") + '"/>';
+  }
+  days.forEach(function(d){
+    svg += '<circle cx="' + X(d.t).toFixed(1) + '" cy="' + Yavg(d.max).toFixed(1) + '" r="3.5" fill="none" stroke="#93a89a" stroke-width="1.6">' +
+      "<title>" + fmtDate(d.key) + " 最大" + fmt(d.max) + "回</title></circle>";
+    svg += '<circle cx="' + X(d.t).toFixed(1) + '" cy="' + Yavg(d.avg).toFixed(1) + '" r="4" fill="#3ddc84">' +
+      "<title>" + fmtDate(d.key) + " 平均" + fmtTrim(d.avg,1) + "回／セット</title></circle>";
+  });
+  svg += xLabelsSVG(x0, x1, days[0].t, days[days.length-1].t, H-4);
+  svg += "</svg>";
+
+  /* 読み取り */
+  var insight, caution = false;
+  if (days.length < 5 || spanDays < 14){
+    caution = true;
+    insight = "記録は" + days.length + "日分（" + fmtDateShort(days[0].key) + "〜" + fmtDateShort(days[days.length-1].key) +
+      "）です。まだ期間が短いため、伸びているかどうかは判断できません。2週間以上たまると傾向が見えてきます。";
+  } else {
+    var reg = regression(days.map(function(d){ return {x:(d.t-days[0].t)/DAY, y:d.avg}; }));
+    var perWeek = reg ? reg.slope*7 : 0;
+    if (Math.abs(perWeek) < 0.3){
+      insight = "1セット平均はほぼ横ばいです（週あたり" + (perWeek>=0?"+":"") + fmtTrim(perWeek,1) + "回のペース）。合計回数を増やすか、セットの組み立てを変えると変化が見えやすくなります。";
+    } else if (perWeek > 0){
+      insight = "1セット平均は週あたり約" + fmtTrim(perWeek,1) + "回のペースで増えています。この調子なら、同じ合計回数をより少ないセット数でこなせるようになります。";
+    } else {
+      insight = "1セット平均は週あたり約" + fmtTrim(Math.abs(perWeek),1) + "回のペースで減っています。疲労がたまっているか、合計回数を増やした影響かもしれません。";
+    }
+  }
+
+  var tableRows = days.slice().reverse().map(function(d){
+    return "<tr><td>" + fmtDate(d.key) + "</td><td>" + d.sets + "</td><td>" + fmt(d.total) + "</td><td>" +
+      fmtTrim(d.avg,1) + "</td><td>" + fmt(d.max) + "</td></tr>";
+  }).join("");
+
+  el.innerHTML = head +
+    '<div class="controls"><span class="ctl-label">種目</span>' +
+      chipsHTML(list.map(function(x){return x.name;}), state.bwExercise, "bw") + "</div>" +
+    '<div class="mini-stats">' +
+      '<div class="ms"><div class="label">記録日数</div><div class="value">' + days.length + "<small> 日</small></div></div>" +
+      '<div class="ms"><div class="label">合計</div><div class="value">' + fmt(totalAll) + "<small> 回</small></div></div>" +
+      '<div class="ms"><div class="label">直近の1日合計</div><div class="value">' + fmt(days[days.length-1].total) + "<small> 回（" + fmtDateShort(days[days.length-1].key) + "）</small></div></div>" +
+      '<div class="ms"><div class="label">直近の1セット平均</div><div class="value">' + fmtTrim(days[days.length-1].avg,1) + "<small> 回</small></div></div>" +
+    "</div>" +
+    '<div class="chart">' + svg + "</div>" +
+    '<div class="legend"><span><span class="sw" style="background:#2fae66"></span>1日の合計</span>' +
+    '<span><span class="sw" style="background:#3ddc84"></span>1セット平均</span>' +
+    '<span><span class="sw" style="background:transparent;border:1.6px solid #93a89a"></span>その日の最大セット</span></div>' +
+    '<div class="insight' + (caution ? " caution" : "") + '"><span class="tag">' + (caution ? "まだ判断保留" : "読み取り") + "</span>" + esc(insight) + "</div>" +
+    "<details><summary>日ごとの内訳</summary><table><thead><tr><th>日付</th><th>セット数</th><th>合計</th><th>1セット平均</th><th>最大</th></tr></thead><tbody>" +
+    tableRows + "</tbody></table></details>";
+
+  el.querySelectorAll("[data-bw]").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.bwExercise = btn.getAttribute("data-bw"); renderBodyweight(); });
+  });
+}
+
+/* ================= 02 部位バランス ================= */
+function renderBalance(){
+  var el = document.getElementById("sec-balance");
+  var head = '<div class="sec-head"><span class="no">02</span><h2>部位のバランス</h2></div>' +
+    '<p class="sec-desc">部位ごとの割合です。記録がない部位も0として表示するので、偏りがそのまま見えます。</p>';
+  var maxT = state.active.length ? state.active[state.active.length-1].t : 0;
+  var rows = state.active.filter(function(r){
+    if (state.balancePeriod === "30") return r.t > maxT - 30*DAY;
+    if (state.balancePeriod === "90") return r.t > maxT - 90*DAY;
+    return true;
+  });
+  var counts = {};
+  PART_CATEGORIES.forEach(function(c){ counts[c] = 0; });
+  rows.forEach(function(r){
+    counts[r.part] += state.balanceMetric === "sets" ? 1 : r.reps;
+  });
+  var total = PART_CATEGORIES.reduce(function(a,c){ return a + counts[c]; }, 0);
+  var maxV = Math.max.apply(null, PART_CATEGORIES.map(function(c){ return counts[c]; }).concat([1]));
+  var unit = state.balanceMetric === "sets" ? "セット" : "回";
+
+  /* レーダー */
+  var cx = 190, cy = 175, R = 118;
+  var radar = '<svg viewBox="0 0 380 350" role="img" aria-label="部位バランスのレーダーチャート">';
+  [0.25,0.5,0.75,1].forEach(function(f){
+    var pts = PART_CATEGORIES.map(function(_, i){
+      var a = -Math.PI/2 + i * Math.PI/4;
+      return (cx + R*f*Math.cos(a)).toFixed(1) + "," + (cy + R*f*Math.sin(a)).toFixed(1);
+    }).join(" ");
+    radar += '<polygon points="' + pts + '" fill="none" stroke="#1d2b1f" stroke-width="1"/>';
+  });
+  PART_CATEGORIES.forEach(function(c, i){
+    var a = -Math.PI/2 + i * Math.PI/4;
+    radar += '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + R*Math.cos(a)).toFixed(1) + '" y2="' + (cy + R*Math.sin(a)).toFixed(1) + '" stroke="#1d2b1f"/>';
+    var lx = cx + (R+26)*Math.cos(a), ly = cy + (R+22)*Math.sin(a);
+    var anchor = Math.abs(Math.cos(a)) < 0.3 ? "middle" : Math.cos(a) > 0 ? "start" : "end";
+    radar += '<text x="' + lx.toFixed(1) + '" y="' + (ly+5).toFixed(1) + '" fill="' + (counts[c] > 0 ? "#e8f3ea" : "#64766a") +
+      '" font-size="14" text-anchor="' + anchor + '">' + c + "</text>";
+  });
+  var dataPts = PART_CATEGORIES.map(function(c, i){
+    var a = -Math.PI/2 + i * Math.PI/4;
+    var f = counts[c]/maxV;
+    return (cx + R*f*Math.cos(a)).toFixed(1) + "," + (cy + R*f*Math.sin(a)).toFixed(1);
+  }).join(" ");
+  radar += '<polygon points="' + dataPts + '" fill="rgba(61,220,132,0.22)" stroke="#3ddc84" stroke-width="2" stroke-linejoin="round"/>';
+  PART_CATEGORIES.forEach(function(c, i){
+    var a = -Math.PI/2 + i * Math.PI/4;
+    var f = counts[c]/maxV;
+    radar += '<circle cx="' + (cx + R*f*Math.cos(a)).toFixed(1) + '" cy="' + (cy + R*f*Math.sin(a)).toFixed(1) + '" r="3.5" fill="#3ddc84">' +
+      "<title>" + c + " " + fmt(counts[c]) + unit + "</title></circle>";
+  });
+  radar += "</svg>";
+
+  var bars = '<div class="bars">' + PART_CATEGORIES.map(function(c){
+    var pct = total ? counts[c]/total*100 : 0;
+    return '<div class="bar-row"><span class="part">' + c + '</span>' +
+      '<span class="bar-track"><span class="bar-fill' + (counts[c] ? "" : " zero") + '" style="display:block;width:' + (counts[c]/maxV*100).toFixed(1) + '%"></span></span>' +
+      '<span class="val"><b>' + fmt(counts[c]) + "</b> " + unit + "・" + fmtTrim(pct,1) + "%</span></div>";
+  }).join("") + "</div>";
+
+  var zeroParts = PART_CATEGORIES.filter(function(c){ return counts[c] === 0; });
+  var topPart = PART_CATEGORIES.slice().sort(function(a,b){ return counts[b]-counts[a]; })[0];
+  var insight, caution = false;
+  if (!total){
+    insight = "この期間の記録がありません。";
+    caution = true;
+  } else if (rows.length < 30){
+    caution = true;
+    insight = "この期間は" + rows.length + "セット分です。まだ少ないので、割合は参考程度に見てください。" +
+      (zeroParts.length ? "記録がない部位は" + zeroParts.join("・") + "です。" : "");
+  } else {
+    insight = "中心は" + topPart + "で、全体の" + fmtTrim(counts[topPart]/total*100,1) + "%を占めています。" +
+      (zeroParts.length ? "記録がない部位は" + zeroParts.join("・") + "です。" : "全ての部位に記録があります。");
+  }
+
+  el.innerHTML = head +
+    '<div class="controls"><span class="ctl-label">期間</span>' +
+      chipsHTML([{value:"all",label:"全期間"},{value:"90",label:"直近90日"},{value:"30",label:"直近30日"}], state.balancePeriod, "bperiod") +
+      '<span class="ctl-label" style="margin-left:10px">数え方</span>' +
+      chipsHTML([{value:"sets",label:"セット数"},{value:"reps",label:"総回数"}], state.balanceMetric, "bmetric") +
+    "</div>" +
+    '<div class="balance-grid"><div class="chart" style="margin-top:0">' + radar + "</div>" + bars + "</div>" +
+    '<div class="insight' + (caution ? " caution" : "") + '"><span class="tag">' + (caution ? "参考程度" : "読み取り") + "</span>" + esc(insight) + "</div>" +
+    '<p class="foot-note">期間は、CSV内の最新の記録日からさかのぼって数えています。</p>';
+
+  el.querySelectorAll("[data-bperiod]").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.balancePeriod = btn.getAttribute("data-bperiod"); renderBalance(); });
+  });
+  el.querySelectorAll("[data-bmetric]").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.balanceMetric = btn.getAttribute("data-bmetric"); renderBalance(); });
+  });
+}
+
+/* ================= 03 年間ヒートマップ ================= */
+function renderHeat(){
+  var el = document.getElementById("sec-heat");
+  var head = '<div class="sec-head"><span class="no">03</span><h2>年間ヒートマップ</h2></div>' +
+    '<p class="sec-desc">やった日が緑で埋まるカレンダーです。色が濃いほど、その日のセット数が多い日です。</p>';
+  var years = [];
+  state.active.forEach(function(r){
+    var y = keyToParts(r.key).y;
+    if (years.indexOf(y) < 0) years.push(y);
+  });
+  years.sort();
+  if (!years.length){
+    el.innerHTML = head + '<p class="empty-msg">記録がありません。</p>';
+    return;
+  }
+  if (!state.heatYear || years.indexOf(state.heatYear) < 0) state.heatYear = years[years.length-1];
+  var year = state.heatYear;
+
+  var byDay = {};
+  state.active.forEach(function(r){
+    if (!byDay[r.key]) byDay[r.key] = {sets:0, exercises:{}};
+    byDay[r.key].sets++;
+    byDay[r.key].exercises[r.exercise] = (byDay[r.key].exercises[r.exercise] || 0) + 1;
+  });
+
+  var jan1T = Date.UTC(year, 0, 1);
+  var jan1Dow = new Date(jan1T).getUTCDay(); /* 0=日 */
+  var startT = jan1T - jan1Dow*DAY;
+  var dec31T = Date.UTC(year, 11, 31);
+  var weeks = Math.ceil(((dec31T - startT)/DAY + 1)/7);
+
+  function level(sets){ return sets === 0 ? 0 : sets <= 3 ? 1 : sets <= 7 ? 2 : sets <= 12 ? 3 : 4; }
+
+  var cells = "";
+  for (var w = 0; w < weeks; w++){
+    for (var dow = 0; dow < 7; dow++){
+      var t = startT + (w*7 + dow)*DAY;
+      var key = tToKey(t);
+      var p = keyToParts(key);
+      var style = "grid-column:" + (w+1) + ";grid-row:" + (dow+1);
+      if (p.y !== year){
+        cells += '<div class="heat-cell out" style="' + style + '"></div>';
+      } else {
+        var info = byDay[key];
+        var sets = info ? info.sets : 0;
+        var title = fmtDate(key) + (sets ? "：" + sets + "セット（" +
+          Object.keys(info.exercises).map(function(n){ return n + " " + info.exercises[n]; }).join("、") + "）" : "：記録なし");
+        cells += '<div class="heat-cell' + (sets ? " l" + level(sets) : "") + '" style="' + style + '" title="' + esc(title) + '"></div>';
+      }
+    }
+  }
+  var monthLabels = "";
+  for (var m = 1; m <= 12; m++){
+    var mT = Date.UTC(year, m-1, 1);
+    var weekIdx = Math.floor((mT - startT)/DAY/7);
+    var leftPct = weekIdx/weeks*100;
+    monthLabels += '<span style="left:' + leftPct.toFixed(2) + "%" +
+      (leftPct > 88 ? ";transform:translateX(-100%)" : "") + '">' + m + "月</span>";
+  }
+
+  /* 統計 */
+  var yearKeys = Object.keys(byDay).filter(function(k){ return keyToParts(k).y === year; }).sort();
+  var activeDays = yearKeys.length;
+  var isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  var daysInYear = isLeap ? 366 : 365;
+  var longest = 0, run = 0, prevT = null;
+  yearKeys.forEach(function(k){
+    var t = keyToT(k);
+    run = (prevT !== null && t - prevT === DAY) ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    prevT = t;
+  });
+  var monthDays = [];
+  for (var mm = 1; mm <= 12; mm++){
+    monthDays.push(yearKeys.filter(function(k){ return keyToParts(k).m === mm; }).length);
+  }
+  var monthMax = Math.max.apply(null, monthDays.concat([1]));
+  var monthBars = '<div class="month-bars">' + monthDays.map(function(d, i){
+    return '<div class="month-bar"><div class="d">' + (d || "") + '</div><div class="track">' +
+      '<div class="fill' + (d ? "" : " zero") + '" style="height:' + Math.max(4, d/monthMax*100).toFixed(0) + '%"></div></div>' +
+      '<div class="m">' + (i+1) + "月</div></div>";
+  }).join("") + "</div>";
+
+  el.innerHTML = head +
+    (years.length > 1
+      ? '<div class="controls"><span class="ctl-label">年</span>' +
+        chipsHTML(years.map(function(y){ return {value:String(y), label:y + "年"}; }), String(year), "heatyear") + "</div>"
+      : "") +
+    '<div class="mini-stats">' +
+      '<div class="ms"><div class="label">' + year + '年の実施日数</div><div class="value">' + activeDays + "<small> 日 / " + daysInYear + "日</small></div></div>" +
+      '<div class="ms"><div class="label">最長連続</div><div class="value">' + longest + "<small> 日</small></div></div>" +
+      '<div class="ms"><div class="label">記録のある月</div><div class="value">' + monthDays.filter(function(d){return d>0;}).length + "<small> か月</small></div></div>" +
+    "</div>" +
+    '<div class="heat-scroll">' +
+      '<div class="heat-months"><div></div><div class="mlabels">' + monthLabels + "</div></div>" +
+      '<div class="heat-body">' +
+        '<div class="heat-days"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>' +
+        '<div class="heat-grid" style="grid-template-columns:repeat(' + weeks + ',1fr);grid-template-rows:repeat(7,auto)">' + cells + "</div>" +
+      "</div>" +
+      '<div class="heat-legend"><span>少</span><span class="heat-cell"></span><span class="heat-cell l1"></span><span class="heat-cell l2"></span><span class="heat-cell l3"></span><span class="heat-cell l4"></span><span>多</span>' +
+      '<span style="margin-left:10px">1〜3 / 4〜7 / 8〜12 / 13セット以上</span></div>' +
+    "</div>" +
+    monthBars +
+    '<p class="foot-note">月ごとの棒は、その月に実施した日数です。マウスを重ねると、その日の種目とセット数が表示されます。</p>';
+
+  el.querySelectorAll("[data-heatyear]").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.heatYear = +btn.getAttribute("data-heatyear"); renderHeat(); });
+  });
+}
+
+/* ================= 04 休息と調子 ================= */
+function renderRest(){
+  var el = document.getElementById("sec-rest");
+  var head = '<div class="sec-head"><span class="no">04</span><h2>休息と調子</h2></div>' +
+    '<p class="sec-desc">休んだ翌日と、連続してやっている日で、回数に違いが出るかを見ます。「休み明け」は前日に筋トレの記録がない日、「連続○日目」は前日も記録がある日です。</p>';
+  var list = exerciseDays(state.active);
+  if (!list.length){
+    el.innerHTML = head + '<p class="empty-msg">記録がありません。</p>';
+    return;
+  }
+  if (!state.restExercise || !list.some(function(x){return x.name===state.restExercise;})){
+    state.restExercise = list[0].name;
+  }
+  var trainingT = {};
+  state.active.forEach(function(r){ trainingT[r.t] = true; });
+  var firstTrainingT = Math.min.apply(null, Object.keys(trainingT).map(Number));
+
+  var rows = state.active.filter(function(r){ return r.exercise === state.restExercise; });
+  var days = dailyStats(rows);
+
+  var cats = [
+    {id:"rest", name:"休み明け"},
+    {id:"s2", name:"連続2日目"},
+    {id:"s3", name:"連続3日目"},
+    {id:"s4", name:"連続4日目以降"}
+  ];
+  var buckets = {};
+  cats.forEach(function(c){ buckets[c.id] = []; });
+  var excludedFirst = false;
+  days.forEach(function(d){
+    if (d.t === firstTrainingT){ excludedFirst = true; return; } /* 前日の状態が分からない */
+    if (!trainingT[d.t - DAY]){
+      buckets.rest.push(d);
+    } else {
+      var streak = 1, t = d.t;
+      while (trainingT[t - DAY]){ streak++; t -= DAY; }
+      buckets[streak >= 4 ? "s4" : streak === 3 ? "s3" : "s2"].push(d);
+    }
+  });
+  var present = cats.filter(function(c){ return buckets[c.id].length > 0; });
+  var maxAvgTotal = Math.max.apply(null, present.map(function(c){
+    return mean(buckets[c.id].map(function(d){ return d.total; }));
+  }).concat([1]));
+
+  var bars = '<div class="cat-bars">' + present.map(function(c){
+    var ds = buckets[c.id];
+    var avgTotal = mean(ds.map(function(d){ return d.total; }));
+    return '<div class="cat-bar' + (c.id === "rest" ? "" : " dim") + '">' +
+      '<div class="track"><div><div class="v">' + fmtTrim(avgTotal,1) + "<small> 回</small></div>" +
+      '<div class="fill" style="height:' + Math.max(4, avgTotal/maxAvgTotal*86).toFixed(0) + 'px;margin:0 auto"></div></div></div>' +
+      '<div class="name">' + c.name + '</div><div class="n">' + ds.length + "日分の平均</div></div>";
+  }).join("") + "</div>";
+
+  var table = "<table><thead><tr><th>区分</th><th>日数</th><th>合計回数の平均</th><th>1セット平均の平均</th><th>最大セットの平均</th></tr></thead><tbody>" +
+    present.map(function(c){
+      var ds = buckets[c.id];
+      return "<tr><td>" + c.name + "</td><td>" + ds.length + "</td><td>" +
+        fmtTrim(mean(ds.map(function(d){return d.total;})),1) + "</td><td>" +
+        fmtTrim(mean(ds.map(function(d){return d.avg;})),1) + "</td><td>" +
+        fmtTrim(mean(ds.map(function(d){return d.max;})),1) + "</td></tr>";
+    }).join("") + "</tbody></table>";
+
+  var restDs = buckets.rest;
+  var contDs = buckets.s2.concat(buckets.s3, buckets.s4);
+  var insight, caution = false;
+  if (restDs.length < 3 || contDs.length < 3){
+    caution = true;
+    insight = "「休み明け」が" + restDs.length + "日、「連続日」が" + contDs.length +
+      "日分です。どちらも3日以上たまるまでは、違いがあるとは言えません。上の数値は参考として見てください。";
+  } else {
+    var restAvg = mean(restDs.map(function(d){return d.total;}));
+    var contAvg = mean(contDs.map(function(d){return d.total;}));
+    var diff = restAvg - contAvg;
+    var pct = contAvg ? diff/contAvg*100 : 0;
+    if (Math.abs(pct) < 5){
+      insight = "休み明け（平均" + fmtTrim(restAvg,1) + "回）と連続日（平均" + fmtTrim(contAvg,1) +
+        "回）で、合計回数に目立った違いは見られません。";
+    } else if (diff > 0){
+      insight = "休み明けの方が、連続日より合計回数が平均" + fmtTrim(diff,1) + "回（約" + fmtTrim(pct,0) +
+        "%）多くなっています。休むことで回数が戻っている可能性があります。ただし、曜日やその日のメニューの違いも影響するため、休息だけが理由とは断定できません。";
+    } else {
+      insight = "連続日の方が、休み明けより合計回数が平均" + fmtTrim(Math.abs(diff),1) + "回（約" + fmtTrim(Math.abs(pct),0) +
+        "%）多くなっています。続けることで調子が上がっているか、休み明けに軽めのメニューを組んでいる可能性があります。";
+    }
+  }
+
+  el.innerHTML = head +
+    '<div class="controls"><span class="ctl-label">種目</span>' +
+      chipsHTML(list.map(function(x){return x.name;}), state.restExercise, "rest") + "</div>" +
+    bars +
+    '<div style="margin-top:18px">' + table + "</div>" +
+    '<div class="insight' + (caution ? " caution" : "") + '"><span class="tag">' + (caution ? "まだ判断保留" : "読み取り") + "</span>" + esc(insight) + "</div>" +
+    (excludedFirst ? '<p class="foot-note">記録の初日は、前日に休んだかどうか分からないため集計から除いています。</p>' : "");
+
+  el.querySelectorAll("[data-rest]").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.restExercise = btn.getAttribute("data-rest"); renderRest(); });
+  });
+}
+
+/* ================= 05 推定1RM ================= */
+function rmGroups(){
+  var map = {};
+  state.active.forEach(function(r){
+    if (r.bodyweight || !(r.weight > 0)) return;
+    if (r.reps < 1 || r.reps > 15) return; /* 高回数は推定が不安定なため除く */
+    var name = r.exercise + (r.side ? "（" + r.side + "）" : "");
+    if (!map[name]) map[name] = {};
+    var est = r.weight * (1 + r.reps/30); /* Epley式 */
+    var cur = map[name][r.key];
+    if (!cur || est > cur.est){
+      map[name][r.key] = {key:r.key, t:r.t, est:est, weight:r.weight, reps:r.reps};
+    }
+  });
+  return Object.keys(map).map(function(name){
+    var days = Object.keys(map[name]).sort().map(function(k){ return map[name][k]; });
+    return {name:name, days:days};
+  }).sort(function(a,b){ return b.days.length - a.days.length || a.name.localeCompare(b.name,"ja"); });
+}
+
+function renderRM(){
+  var el = document.getElementById("sec-rm");
+  var head = '<div class="sec-head"><span class="no">05</span><h2>推定1RMの伸びと予測</h2></div>' +
+    '<p class="sec-desc">重量×回数から推定した1RM（1回だけ挙げられる重さ）の推移です。推定にはEpley式（重量×（1＋回数÷30））を使い、16回以上のセットは推定が不安定なため除いています。</p>';
+  var groups = rmGroups();
+  if (!groups.length){
+    el.innerHTML = head + '<p class="empty-msg">重量の記録がある種目がありません。ジムなどで重量を記録すると、ここに推定1RMが表示されます。自重種目は体重が分からないため対象外です。</p>';
+    return;
+  }
+  if (!state.rmExercise || !groups.some(function(g){return g.name===state.rmExercise;})){
+    state.rmExercise = groups[0].name;
+  }
+  var group = groups.filter(function(g){ return g.name === state.rmExercise; })[0];
+  var days = group.days;
+  var first = days[0], last = days[days.length-1];
+  var best = days.reduce(function(a,d){ return d.est > a.est ? d : a; }, days[0]);
+  var spanDays = Math.round((last.t - first.t)/DAY);
+  var canForecast = days.length >= 4 && spanDays >= 21;
+  var reg = regression(days.map(function(d){ return {x:(d.t-first.t)/DAY, y:d.est}; }));
+
+  /* チャート */
+  var W = 880, padL = 46, padR = 14, topY = 26, chartH = 210, labelH = 22;
+  var H = topY + chartH + labelH;
+  var forecastDays = canForecast ? 180 : 0;
+  var tMin = first.t, tMax = last.t + forecastDays*DAY;
+  if (tMax === tMin){ tMin -= DAY; tMax += DAY; }
+  var x0 = padL, x1 = W - padR;
+  function X(t){ return x0 + (x1-x0) * (t - tMin)/(tMax - tMin); }
+  var yVals = days.map(function(d){ return d.est; });
+  if (canForecast && reg) yVals.push(reg.intercept + reg.slope*((last.t + 180*DAY - first.t)/DAY));
+  var yMax = niceCeil(Math.max.apply(null, yVals) * 1.08);
+  var yMin = Math.max(0, Math.floor(Math.min.apply(null, yVals) * 0.85 / 5) * 5);
+  if (yMax - yMin < 5) yMax = yMin + 5;
+  function Y(v){ return topY + chartH - chartH * (v - yMin)/(yMax - yMin); }
+
+  var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(state.rmExercise) + 'の推定1RM推移">';
+  for (var i = 0; i <= 4; i++){
+    var v = yMin + (yMax-yMin)*i/4;
+    var y = Y(v);
+    svg += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) +
+      '" stroke="' + (i === 0 ? "#2a3d2d" : "#16211a") + '"/>';
+    svg += '<text x="' + (x0-6) + '" y="' + (y+4).toFixed(1) + '" fill="#64766a" font-size="11" text-anchor="end">' + fmtTrim(v,0) + "</text>";
+  }
+  svg += '<text x="' + x0 + '" y="' + (topY-8) + '" fill="#64766a" font-size="11">推定1RM（kg）</text>';
+  if (canForecast && reg){
+    var fx1 = X(last.t), fy1 = Y(reg.intercept + reg.slope*((last.t-first.t)/DAY));
+    var fx2 = X(last.t + 180*DAY), fy2 = Y(reg.intercept + reg.slope*((last.t + 180*DAY - first.t)/DAY));
+    svg += '<line x1="' + fx1.toFixed(1) + '" y1="' + fy1.toFixed(1) + '" x2="' + fx2.toFixed(1) + '" y2="' + fy2.toFixed(1) +
+      '" stroke="#93a89a" stroke-width="2" stroke-dasharray="6 5"/>';
+    [90,180].forEach(function(dd){
+      var fv = reg.intercept + reg.slope*((last.t + dd*DAY - first.t)/DAY);
+      svg += '<circle cx="' + X(last.t + dd*DAY).toFixed(1) + '" cy="' + Y(fv).toFixed(1) + '" r="4" fill="none" stroke="#93a89a" stroke-width="1.8">' +
+        "<title>" + (dd === 90 ? "3か月後" : "6か月後") + "の予測 約" + fmtTrim(fv,1) + "kg</title></circle>";
+    });
+    svg += '<text x="' + fx2.toFixed(1) + '" y="' + (fy2-10).toFixed(1) + '" fill="#93a89a" font-size="11.5" text-anchor="end">予測（6か月）</text>';
+  }
+  if (days.length > 1){
+    svg += '<polyline fill="none" stroke="#3ddc84" stroke-width="2.5" stroke-linejoin="round" points="' +
+      days.map(function(d){ return X(d.t).toFixed(1) + "," + Y(d.est).toFixed(1); }).join(" ") + '"/>';
+  }
+  days.forEach(function(d){
+    svg += '<circle cx="' + X(d.t).toFixed(1) + '" cy="' + Y(d.est).toFixed(1) + '" r="4" fill="#3ddc84">' +
+      "<title>" + fmtDate(d.key) + " 推定" + fmtTrim(d.est,1) + "kg（" + fmtTrim(d.weight,1) + "kg×" + fmt(d.reps) + "回）</title></circle>";
+  });
+  svg += xLabelsSVG(x0, x1, tMin, tMax, H-4);
+  svg += "</svg>";
+
+  /* 予測と読み取り */
+  var forecastHTML = "", insight, caution = false;
+  if (!canForecast){
+    caution = true;
+    insight = "この種目は" + days.length + "日分（" + fmtDateShort(first.key) + "〜" + fmtDateShort(last.key) +
+      "）の記録です。将来予測には、目安として4日以上・3週間以上の記録が必要です。今は現在の推定値だけを見てください。";
+  } else {
+    var perMonth = reg.slope * 30.44;
+    var horizons = [
+      {label:"1か月後", days:30}, {label:"3か月後", days:91},
+      {label:"6か月後", days:183}, {label:"1年後", days:365}
+    ];
+    forecastHTML = '<div class="forecast-grid">' + horizons.map(function(h){
+      var fv = reg.intercept + reg.slope*((last.t + h.days*DAY - first.t)/DAY);
+      return '<div class="stat"><div class="label">' + h.label + 'の予測</div><div class="value">' +
+        fmtTrim(Math.max(0, fv),1) + "<small> kg</small></div></div>";
+    }).join("") + "</div>";
+    if (perMonth <= 0.05 && perMonth >= -0.05){
+      insight = "推定1RMはほぼ横ばいです（月あたり" + (perMonth>=0?"+":"") + fmtTrim(perMonth,2) + "kgのペース）。重量か回数のどちらかを少しずつ上げると、伸びが見えやすくなります。";
+    } else if (perMonth > 0){
+      insight = "月あたり約" + fmtTrim(perMonth,1) + "kgのペースで伸びています。上の予測はそのペースが続いた場合の単純な直線予測で、実際の伸びは通常だんだん鈍るため、上限の目安として見てください。";
+    } else {
+      insight = "月あたり約" + fmtTrim(Math.abs(perMonth),1) + "kgのペースで下がっています。疲労やメニューの変更の影響かもしれません。予測はそのまま下がり続ける前提の数値です。";
+    }
+    if (reg.r2 < 0.3){
+      insight += "日ごとのばらつきが大きいため、予測の確かさは低めです。";
+    }
+  }
+
+  var tableRows = days.slice().reverse().map(function(d){
+    return "<tr><td>" + fmtDate(d.key) + "</td><td>" + fmtTrim(d.weight,1) + "kg × " + fmt(d.reps) + "回</td><td>" + fmtTrim(d.est,1) + "kg</td></tr>";
+  }).join("");
+
+  el.innerHTML = head +
+    '<div class="controls"><span class="ctl-label">種目</span>' +
+      chipsHTML(groups.map(function(g){return g.name;}), state.rmExercise, "rm") + "</div>" +
+    '<div class="mini-stats">' +
+      '<div class="ms"><div class="label">直近の推定1RM</div><div class="value">' + fmtTrim(last.est,1) + "<small> kg（" + fmtDateShort(last.key) + "）</small></div></div>" +
+      '<div class="ms"><div class="label">最高</div><div class="value">' + fmtTrim(best.est,1) + "<small> kg（" + fmtDateShort(best.key) + "）</small></div></div>" +
+      '<div class="ms"><div class="label">最初の記録</div><div class="value">' + fmtTrim(first.est,1) + "<small> kg（" + fmtDateShort(first.key) + "）</small></div></div>" +
+      '<div class="ms"><div class="label">記録日数</div><div class="value">' + days.length + "<small> 日</small></div></div>" +
+    "</div>" +
+    '<div class="chart">' + svg + "</div>" +
+    forecastHTML +
+    '<div class="insight' + (caution ? " caution" : "") + '"><span class="tag">' + (caution ? "予測はまだ" : "読み取り") + "</span>" + esc(insight) + "</div>" +
+    "<details><summary>日ごとの推定1RM（その日のベストセット）</summary><table><thead><tr><th>日付</th><th>ベストセット</th><th>推定1RM</th></tr></thead><tbody>" +
+    tableRows + "</tbody></table></details>";
+
+  el.querySelectorAll("[data-rm]").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.rmExercise = btn.getAttribute("data-rm"); renderRM(); });
+  });
+}
+
+/* ================= 全体描画 ================= */
+function renderAll(){
+  var active = state.active;
+  var daySet = {};
+  active.forEach(function(r){ daySet[r.key] = true; });
+  var dayKeys = Object.keys(daySet).sort();
+  var exercises = {};
+  active.forEach(function(r){ exercises[r.exercise] = true; });
+  var totalReps = active.reduce(function(a,r){ return a + r.reps; }, 0);
+  var warmupCount = state.rows.length - active.length;
+
+  document.getElementById("fileName").textContent = state.fileName;
+  document.getElementById("fileMeta").textContent =
+    state.rows.length + "行を読み込み" +
+    (warmupCount ? "（うちウォーミングアップ" + warmupCount + "セットは集計から除外）" : "") +
+    (state.skipped ? "／読み取れなかった行 " + state.skipped + "行" : "");
+
+  document.getElementById("overview").innerHTML =
+    '<div class="stat"><div class="label">期間</div><div class="value" style="font-size:16px;padding-top:4px">' +
+      dayKeys[0].replace(/-/g,"/") + " 〜 " + dayKeys[dayKeys.length-1].replace(/-/g,"/") + "</div></div>" +
+    '<div class="stat"><div class="label">記録日数</div><div class="value">' + dayKeys.length + "<small> 日</small></div></div>" +
+    '<div class="stat"><div class="label">総セット数</div><div class="value">' + fmt(active.length) + "<small> セット</small></div></div>" +
+    '<div class="stat"><div class="label">総回数</div><div class="value">' + fmt(totalReps) + "<small> 回</small></div></div>" +
+    '<div class="stat"><div class="label">種目数</div><div class="value">' + Object.keys(exercises).length + "<small> 種目</small></div></div>";
+
+  ["sec-bw","sec-balance","sec-heat","sec-rest","sec-rm"].forEach(function(id){
+    document.getElementById(id).classList.add("show");
+  });
+  document.getElementById("filebar").classList.add("show");
+  document.getElementById("overview").classList.add("show");
+  document.getElementById("globalNote").style.display = "block";
+  document.getElementById("loader").style.display = "none";
+
+  renderBodyweight();
+  renderBalance();
+  renderHeat();
+  renderRest();
+  renderRM();
+}
+
+function clearAll(){
+  state.rows = []; state.active = []; state.fileName = ""; state.skipped = 0;
+  state.bwExercise = null; state.restExercise = null; state.rmExercise = null; state.heatYear = null;
+  ["sec-bw","sec-balance","sec-heat","sec-rest","sec-rm"].forEach(function(id){
+    var el = document.getElementById(id);
+    el.classList.remove("show"); el.innerHTML = "";
+  });
+  document.getElementById("filebar").classList.remove("show");
+  document.getElementById("overview").classList.remove("show");
+  document.getElementById("overview").innerHTML = "";
+  document.getElementById("globalNote").style.display = "none";
+  document.getElementById("loader").style.display = "block";
+  hideError();
+  window.scrollTo({top:0});
+}
+
+function showError(msg){
+  var box = document.getElementById("errorBox");
+  box.textContent = msg;
+  box.classList.add("show");
+  document.getElementById("loader").style.display = "block";
+}
+function hideError(){
+  document.getElementById("errorBox").classList.remove("show");
+}
+
+function loadFile(file){
+  if (!file) return;
+  hideError();
+  file.arrayBuffer().then(function(buf){
+    var text;
+    try {
+      text = new TextDecoder("utf-8", {fatal:true}).decode(buf);
+    } catch (e) {
+      text = new TextDecoder("shift-jis").decode(buf);
+    }
+    var parsed = rowsFromCSV(text);
+    state.rows = parsed.rows;
+    state.skipped = parsed.skipped;
+    state.active = parsed.rows.filter(function(r){ return !r.warmup; });
+    if (!state.active.length){
+      throw new Error("ウォーミングアップ以外の記録がありませんでした。");
+    }
+    state.fileName = file.name || "CSVファイル";
+    state.bwExercise = null; state.restExercise = null; state.rmExercise = null; state.heatYear = null;
+    renderAll();
+    window.scrollTo({top:0});
+  }).catch(function(err){
+    showError(err && err.message ? err.message : "ファイルを読み込めませんでした。CSVファイルかどうか確認してください。");
+  });
+}
+
+var fileInput = document.getElementById("fileInput");
+document.getElementById("pickBtn").addEventListener("click", function(){ fileInput.click(); });
+document.getElementById("reloadBtn").addEventListener("click", function(){ fileInput.click(); });
+document.getElementById("clearBtn").addEventListener("click", clearAll);
+fileInput.addEventListener("change", function(){
+  loadFile(fileInput.files && fileInput.files[0]);
+  fileInput.value = "";
+});
+var loader = document.getElementById("loader");
+["dragenter","dragover"].forEach(function(ev){
+  loader.addEventListener(ev, function(e){ e.preventDefault(); loader.classList.add("drag"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  loader.addEventListener(ev, function(e){ e.preventDefault(); loader.classList.remove("drag"); });
+});
+loader.addEventListener("drop", function(e){
+  var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  loadFile(f);
+});
+})();
+</script>
+</body>
+</html>
