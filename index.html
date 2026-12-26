@@ -159,6 +159,8 @@
       .backup-status { color: var(--green); font-size: .93rem; font-weight: 700; margin: 14px 0 0; display: none; }
       .backup-status.show { display: block; }
       .backup-status.error { color: var(--danger); }
+      .csv-note { margin: 20px 0 12px; }
+      .csv-btn { width: 100%; padding: 13px 16px; min-height: 50px; }
       /* ---------- help (使い方) ---------- */
       .help { padding: 0; }
       .help summary {
@@ -742,6 +744,10 @@
           <button type="button" class="btn-sub" id="exportBtn">記録を書き出す</button>
           <button type="button" class="btn-sub" id="importBtn">記録を読み込む</button>
         </div>
+        <p class="backup-note csv-note">
+          ExcelやPythonで分析したいときは、1セットを1行にしたCSVファイルも書き出せます。CSVはアプリに読み込むことはできないため、バックアップの代わりにはなりません。
+        </p>
+        <button type="button" class="btn-sub csv-btn" id="csvExportBtn">CSVで書き出す</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden />
         <p class="backup-status" id="backupStatus" role="status"></p>
       </section>
@@ -792,6 +798,9 @@
 
             <dt>バックアップはどうやりますか？</dt>
             <dd>このページの下にある「記録のバックアップ」から「記録を書き出す」を押すと、記録と種目リストのコピーがファイルとして保存されます。月に1回くらいが目安で、30日以上たつと画面の上に知らせが出ます。スマホの買い替えや別の端末へ移すときは、「記録を読み込む」からそのファイルを選んでください。今の記録に追加され、同じ記録が重複することはありません。</dd>
+
+            <dt>CSVで書き出すにはどうしますか？</dt>
+            <dd>「記録のバックアップ」にある「CSVで書き出す」を押すと、すべての記録が1セット1行のCSVファイルとして保存されます。列は日付、場所、部位、種目、左右、重量（kg）、自重かどうか、回数または秒数、ウォーミングアップかどうかです。Excelで開いても文字化けしない形で書き出します。自重のセットは重量の欄が空欄になり、「自重かどうか」が「はい」になります。プランクなど時間で測る種目は、「回数または秒数」の欄に秒数が入ります。CSVはExcelやPythonで分析するためのもので、アプリに読み込むことはできません。記録を元に戻すためには、バックアップの書き出しもしておいてください。</dd>
 
             <dt>端末を変えたとき、記録は引き継がれますか？</dt>
             <dd>自動では引き継がれません。記録は端末とブラウザごとに分かれているため、スマホで記録した分はパソコンでは見えず、その逆も同じです。移すときは、元の端末で「記録を書き出す」からファイルを作り、新しい端末で「記録を読み込む」からそのファイルを選んでください。種目リストも一緒に移ります。両方の端末で記録していた分も、読み込むことで合流し、同じ記録は重複しません。</dd>
@@ -1092,6 +1101,7 @@
           chartBody: document.getElementById("chartBody"),
           chartNote: document.getElementById("chartNote"),
           exportBtn: document.getElementById("exportBtn"),
+          csvExportBtn: document.getElementById("csvExportBtn"),
           importBtn: document.getElementById("importBtn"),
           importFile: document.getElementById("importFile"),
           backupStatus: document.getElementById("backupStatus"),
@@ -2403,6 +2413,59 @@
           save(LAST_EXPORT_KEY, Date.now());
           renderBackupReminder();
           showBackupStatus(records.length + "件の記録と" + myExercises.length + "種目をファイルに書き出しました。大切な場所に保存しておいてください。", false);
+        });
+
+        // CSVの1セル分。カンマや改行、引用符を含む値は引用符で囲む。
+        // 場所などの自由入力がExcelで数式として実行されないよう、
+        // =, +, -, @ で始まる値の先頭には引用符（'）を付ける。
+        function csvCell(value) {
+          var text = value === null || value === undefined ? "" : String(value);
+          if (/^[=+\-@]/.test(text)) text = "'" + text;
+          return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+        }
+
+        // 分析用のCSV書き出し。バックアップとは別で、アプリには読み込めない。
+        // 1セットを1行にし、日付の古い順に並べる。記録そのものは書き換えない。
+        els.csvExportBtn.addEventListener("click", function () {
+          if (!records.length) {
+            showBackupStatus("まだ記録がないので、CSVに書き出すものがありません。", true);
+            return;
+          }
+          var rows = [[
+            "日付", "場所", "部位", "種目", "左右", "重量(kg)",
+            "自重かどうか", "回数または秒数", "ウォーミングアップかどうか"
+          ]];
+          records.slice().sort(function (a, b) {
+            if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+            return a.ts - b.ts;
+          }).forEach(function (record) {
+            var bodyweight = isBodyweight(record);
+            rows.push([
+              record.date,
+              record.place || "",
+              record.part || "",
+              record.exercise,
+              sideLabel(record.side),
+              bodyweight ? "" : record.weight,
+              bodyweight ? "はい" : "いいえ",
+              record.reps,
+              record.warmup ? "はい" : "いいえ"
+            ]);
+          });
+          var csv = rows.map(function (row) {
+            return row.map(csvCell).join(",");
+          }).join("\r\n") + "\r\n";
+          // 先頭にBOMを付けると、Excelで開いても日本語が文字化けしない
+          var blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "workout-records-" + todayKey() + ".csv";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          showBackupStatus(records.length + "セット分の記録をCSVファイルに書き出しました。ExcelやPythonで開けます。", false);
         });
 
         function sanitizeRecord(raw) {
