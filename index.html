@@ -161,9 +161,9 @@
       .backup-status.error { color: var(--danger); }
       .csv-note { margin: 20px 0 12px; }
       .csv-btn { width: 100%; padding: 13px 16px; min-height: 50px; }
-      /* ---------- help (使い方) ---------- */
-      .help { padding: 0; }
-      .help summary {
+      /* ---------- help (使い方) / backup (記録のバックアップ) ---------- */
+      .help, .backup-fold { padding: 0; }
+      .help summary, .backup-fold summary {
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -176,16 +176,21 @@
         font-weight: 800;
         font-size: 1.02rem;
       }
-      .help summary::-webkit-details-marker { display: none; }
-      .help summary::after {
+      .help summary::-webkit-details-marker,
+      .backup-fold summary::-webkit-details-marker { display: none; }
+      .help summary::after, .backup-fold summary::after {
         content: "開く";
         color: var(--muted);
         font-weight: 400;
         font-size: .85rem;
         white-space: nowrap;
       }
-      .help[open] summary::after { content: "閉じる"; }
+      .help[open] summary::after, .backup-fold[open] summary::after { content: "閉じる"; }
       .help-body { padding: 0 24px 10px; }
+      .backup-body {
+        border-top: 1px solid var(--border);
+        padding: 18px 24px 22px;
+      }
       .help-item { border-top: 1px solid var(--border); }
       .help-q {
         width: 100%;
@@ -619,9 +624,10 @@
       @media (max-width: 520px) {
         .wrap { padding: 22px 14px 48px; }
         .card { padding: 18px 16px; }
-        .help { padding: 0; }
-        .help summary { padding: 18px 16px; }
+        .help, .backup-fold { padding: 0; }
+        .help summary, .backup-fold summary { padding: 18px 16px; }
         .help-body { padding: 0 16px 6px; }
+        .backup-body { padding: 16px 16px 18px; }
         .timer-card { padding: 18px 16px 20px; }
         h1 { font-size: 1.85rem; }
         .timer-value { font-size: 3rem; }
@@ -762,10 +768,10 @@
       <p class="history-hint">月や日をタップすると開閉できます。セットをタップすると修正できます。</p>
       <div id="history"></div>
 
-      <section class="card" id="backupCard" aria-label="記録のバックアップ">
-        <div class="card-head">
-          <span class="card-title">記録のバックアップ</span>
-        </div>
+      <!-- 普段は閉じておき、タップで開閉する。30日のお知らせは画面上部に出るため、閉じていても見える。 -->
+      <details class="card backup-fold" id="backupCard">
+        <summary>記録のバックアップ</summary>
+        <div class="backup-body">
         <p class="backup-note">
           記録のコピーをファイルに書き出しておくと、ブラウザのデータを消したりスマホを買い替えたりしても、読み込んで元に戻せます。別の端末へ移すときにも使えます。読み込むと今の記録に追加され、同じ記録は重複しません。
         </p>
@@ -779,7 +785,8 @@
         <button type="button" class="btn-sub csv-btn" id="csvExportBtn">CSVで書き出す</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden />
         <p class="backup-status" id="backupStatus" role="status"></p>
-      </section>
+        </div>
+      </details>
 
       <details class="card help">
         <summary>使い方</summary>
@@ -907,7 +914,7 @@
               <span class="help-chevron" aria-hidden="true"></span>
             </button>
             <div class="help-a" id="help-a-14" hidden>
-              <p>このページの下にある「記録のバックアップ」から「記録を書き出す」を押すと、記録と種目リストのコピーがファイルとして保存されます。月に1回くらいが目安で、30日以上たつと画面の上に知らせが出ます。スマホの買い替えや別の端末へ移すときは、「記録を読み込む」からそのファイルを選んでください。今の記録に追加され、同じ記録が重複することはありません。</p>
+              <p>このページの下にある「記録のバックアップ」をタップして開き、「記録を書き出す」を押すと、記録と種目リストのコピーがファイルとして保存されます。月に1回くらいが目安で、30日以上たつと画面の上に知らせが出ます。スマホの買い替えや別の端末へ移すときは、「記録を読み込む」からそのファイルを選んでください。今の記録に追加され、同じ記録が重複することはありません。</p>
             </div>
           </div>
           <div class="help-item">
@@ -916,7 +923,7 @@
               <span class="help-chevron" aria-hidden="true"></span>
             </button>
             <div class="help-a" id="help-a-15" hidden>
-              <p>「記録のバックアップ」にある「CSVで書き出す」を押すと、すべての記録が1セット1行のCSVファイルとして保存されます。列は日付、場所、部位、種目、左右、重量（kg）、自重かどうか、回数または秒数、ウォーミングアップかどうかです。Excelで開いても文字化けしない形で書き出します。自重のセットは重量の欄が空欄になり、「自重かどうか」が「はい」になります。プランクなど時間で測る種目は、「回数または秒数」の欄に秒数が入ります。CSVはExcelやPythonで分析するためのもので、アプリに読み込むことはできません。記録を元に戻すためには、バックアップの書き出しもしておいてください。</p>
+              <p>「記録のバックアップ」をタップして開き、「CSVで書き出す」を押すと、すべての記録が1セット1行のCSVファイルとして保存されます。列は日付、場所、部位、種目、左右、重量（kg）、自重かどうか、回数または秒数、ウォーミングアップかどうかです。Excelで開いても文字化けしない形で書き出します。自重のセットは重量の欄が空欄になり、「自重かどうか」が「はい」になります。プランクなど時間で測る種目は、「回数または秒数」の欄に秒数が入ります。CSVはExcelやPythonで分析するためのもので、アプリに読み込むことはできません。記録を元に戻すためには、バックアップの書き出しもしておいてください。</p>
             </div>
           </div>
           <div class="help-item">
@@ -2494,6 +2501,7 @@
         }
 
         // 最後に書き出してから30日たったら、画面上部に控えめに知らせる。
+        // お知らせはバックアップ欄の外にあるため、欄を閉じていても見える。
         // まだ一度も書き出していない場合は、最初の記録から30日を目安にする。
         function renderBackupReminder() {
           if (!records.length) {
@@ -2515,6 +2523,8 @@
           els.backupReminder.classList.add("show");
         }
         els.backupReminderBtn.addEventListener("click", function () {
+          // 閉じていても、開いた状態でバックアップ欄まで移動する
+          els.backupCard.open = true;
           els.backupCard.scrollIntoView({ behavior: "smooth", block: "start" });
         });
 
