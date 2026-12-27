@@ -185,20 +185,48 @@
         white-space: nowrap;
       }
       .help[open] summary::after { content: "閉じる"; }
-      .help-body { padding: 2px 24px 22px; }
-      .help-body dl { margin: 0; }
-      .help-body dt {
-        font-weight: 800;
+      .help-body { padding: 0 24px 10px; }
+      .help-item { border-top: 1px solid var(--border); }
+      .help-q {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        background: none;
+        border: none;
+        color: var(--text);
+        text-align: left;
+        font-weight: 700;
         font-size: .98rem;
         line-height: 1.5;
-        margin: 18px 0 6px;
+        padding: 16px 2px;
+        min-height: 56px;
+        -webkit-tap-highlight-color: transparent;
       }
-      .help-body dt:first-child { margin-top: 4px; }
-      .help-body dd {
+      .help-q:hover .help-q-text { color: var(--green); }
+      .help-q:focus-visible { outline: 2px solid var(--green-dark); outline-offset: -2px; border-radius: 6px; }
+      .help-item.open .help-q-text { color: var(--green); }
+      .help-chevron {
+        flex: none;
+        width: 9px;
+        height: 9px;
+        margin-right: 4px;
+        border-right: 2px solid var(--faint);
+        border-bottom: 2px solid var(--faint);
+        transform: rotate(45deg);
+        transition: transform .18s ease, border-color .18s ease;
+      }
+      .help-item.open .help-chevron {
+        border-color: var(--green);
+        transform: rotate(225deg);
+      }
+      .help-a { padding: 0 2px 18px; }
+      .help-a p {
         margin: 0;
         color: var(--muted);
         font-size: .93rem;
-        line-height: 1.7;
+        line-height: 1.75;
       }
       /* ---------- form ---------- */
       .field { margin-bottom: 18px; min-width: 0; }
@@ -593,7 +621,7 @@
         .card { padding: 18px 16px; }
         .help { padding: 0; }
         .help summary { padding: 18px 16px; }
-        .help-body { padding: 2px 16px 18px; }
+        .help-body { padding: 0 16px 6px; }
         .timer-card { padding: 18px 16px 20px; }
         h1 { font-size: 1.85rem; }
         .timer-value { font-size: 3rem; }
@@ -617,6 +645,7 @@
       }
       @media (prefers-reduced-motion: reduce) {
         .toast { transition: none; }
+        .help-chevron { transition: none; }
       }
     </style>
   </head>
@@ -755,59 +784,159 @@
       <details class="card help">
         <summary>使い方</summary>
         <div class="help-body">
-          <dl>
-            <dt>記録はどこに保存されますか？</dt>
-            <dd>この端末のブラウザの中に保存されます。アカウント登録は不要で、記録が外に送られることはありません。ただし、端末やブラウザが変わると記録は引き継がれません。また、ブラウザのデータを消すと記録も消えるため、ときどきバックアップしておくのがおすすめです。</dd>
-
-            <dt>プライベートタブで開くとどうなりますか？</dt>
-            <dd>プライベートタブ（シークレットモード）では、タブを閉じた時点で記録が消えてしまいます。いつものタブで開くか、下の方法でホーム画面に追加してから使ってください。消える可能性があるときは、画面の上に注意が表示されます。</dd>
-
-            <dt>種目はどうやって追加しますか？</dt>
-            <dd>最初は種目が入っていません。「種目を追加」を押し、候補の中からやる種目だけ追加してください。候補の検索欄に「ベンチ」と入力すると、部位を問わずベンチプレスなどの候補に絞り込めます。「べんち」のようなひらがなや、「チンニング」（懸垂）のような別の呼び方でも見つかります。検索結果から別の部位の種目を追加すると、部位も自動で切り替わります。種目名は候補から選ぶ形なので、手入力はできません。よく使う種目はリストの上に表示されます。追加した種目を外しても、過去の記録は消えません。</dd>
-
-            <dt>候補にない種目はどうすればいいですか？</dt>
-            <dd>候補にない種目は追加できません。まず、別の呼び方や短い言葉で検索してみてください。たとえば「腹筋ローラー」は「アブローラー」、「斜め懸垂」は「インバーテッドロウ」で見つかります。それでも見つからない種目は記録できないため、近い種目名で代わりに記録すると、その種目の記録と混ざってしまう点に注意してください。</dd>
-
-            <dt>右だけ・左だけでやる種目はどう記録しますか？</dt>
-            <dd>ワンハンドローなど片側ずつ行う種目を選ぶと、「右／左」の選択が表示されます。やる側を選んでから記録してください。前回の記録や自己ベスト、前回の合計回数も、右と左で別々に表示されます。2回目以降は、前回やった側が自動で選ばれます。側を切り替えると、その側の前回の重量・回数が入力欄に入ります。</dd>
-
-            <dt>自重の種目はどう記録しますか？</dt>
-            <dd>腕立て伏せや懸垂などを選ぶと、重量欄が自動で「自重」になるので、回数だけ入れて記録してください。それ以外の種目でも、重量欄の横の「自重にする」を押せば切り替えられます。ベルトなどで加重したときは「重量を入力」を押して、重量を入れてください。自重の記録は1RMの対象にはなりません。合計回数が多い日が必ず強いわけではないため、自重については自己ベストも推移グラフも表示せず、前回やった日の合計回数だけを表示します。ここでいう前回は、記録画面で選んでいる日より前に最後にその種目をやった日で、その日のメインセットの合計回数です。W-upは合計に入りません。片側種目は右と左で別々に集計されます。ベルトなどで加重したセットは、重量を使う種目と同じく推定1RMの自己ベストと推移が表示されます。</dd>
-
-
-            <dt>プランクなど、時間で測る種目はどう記録しますか？</dt>
-            <dd>プランクやファーマーズウォークなどを選ぶと、回数欄が「時間 (秒)」に変わります。やった秒数を入れて記録してください。ファーマーズウォークのように重量を扱う種目は、重量欄にも入力します。自己ベストと推移は最長時間で表示され、過去の記録の日計でも秒数は分けて集計されます。</dd>
-
-            <dt>前回の記録と、重量・回数の自動入力はどうなっていますか？</dt>
-            <dd>種目を選ぶと、「前回の記録」に前回やった日のセットが表示され、重量・回数も入力欄に自動で入ります。そのまま記録しても、数字を変えてから記録してもかまいません。セットを記録したあとも同じ重量・回数が入力欄に残るので、次のセットを続けて記録しやすくなっています。</dd>
-
-            <dt>ウォーミングアップ（W-up）はどう記録しますか？</dt>
-            <dd>記録する前に「ウォーミングアップ（W-up）として記録」にチェックを入れてください。W-upのセットは前回の記録や過去の記録には表示され、日計にも含まれますが、自己ベスト・推移・前回の合計回数の対象にはなりません。</dd>
-
-            <dt>レストタイマーはどう使いますか？</dt>
-            <dd>今日のセットを記録すると、タイマーが自動で0から始まります。「ストップ」で一時停止、「スタート」で再開、「リセット」で0に戻ります。音やバイブでの通知はないため、画面で経過時間を確認してください。過去の日付に記録したときは、タイマーは始まりません。</dd>
-
-            <dt>自己ベスト・推定1RM・前回の合計回数・日計はどう計算されますか？</dt>
-            <dd>推定1RMは「重量 ×（1 ＋ 回数 ÷ 30）」で計算した目安で、実際にその重量が挙がるとは限りません。重量を使うセットの自己ベストは推定1RMが一番高いメインセット、推移グラフは日ごとの最大推定1RMを表示します。時間で測る種目は最長時間の自己ベストと推移を表示します。自重セットについては自己ベストも推移グラフも表示せず、記録画面で選んでいる日より前に最後にやった日の、メインセットの合計回数だけを表示します。過去の記録の日計は、その日の「重量 × 回数」の合計に、自重の回数と時間種目の秒数を分けて表示したものです。</dd>
-
-            <dt>筋トレの場所はどう入力しますか？</dt>
-            <dd>自由に入力でき、空欄のままでも記録できます。一度使った場所は、欄の下にボタンとして表示されるので、タップして選べます。選んでいる場所をもう一度タップすると、空欄に戻ります。その日にすでに場所のある記録がある場合は、その場所が自動で入ります。欄を空欄のまま記録しても、その日の場所で記録されます。入力した場所は、過去の記録の種目名の横に表示されます。</dd>
-
-            <dt>記録を直したいときや、過去の日付に入れたいときは？</dt>
-            <dd>過去の記録は月ごとにまとまっていて、最初は今月だけ開いた状態で表示されます（今月に記録がないときは、直近に記録のある月が開きます）。月や日をタップすると開閉できます。セットをタップすると、重量・回数・日付などをその場で直せます。入れ忘れた分は、記録画面の日付を過去の日付に変えてから記録してください。セットを消すときは、過去の記録でそのセットの横にある「削除」を押してください。確認なしにすぐ消え、元には戻せないため注意してください。</dd>
-
-            <dt>バックアップはどうやりますか？</dt>
-            <dd>このページの下にある「記録のバックアップ」から「記録を書き出す」を押すと、記録と種目リストのコピーがファイルとして保存されます。月に1回くらいが目安で、30日以上たつと画面の上に知らせが出ます。スマホの買い替えや別の端末へ移すときは、「記録を読み込む」からそのファイルを選んでください。今の記録に追加され、同じ記録が重複することはありません。</dd>
-
-            <dt>CSVで書き出すにはどうしますか？</dt>
-            <dd>「記録のバックアップ」にある「CSVで書き出す」を押すと、すべての記録が1セット1行のCSVファイルとして保存されます。列は日付、場所、部位、種目、左右、重量（kg）、自重かどうか、回数または秒数、ウォーミングアップかどうかです。Excelで開いても文字化けしない形で書き出します。自重のセットは重量の欄が空欄になり、「自重かどうか」が「はい」になります。プランクなど時間で測る種目は、「回数または秒数」の欄に秒数が入ります。CSVはExcelやPythonで分析するためのもので、アプリに読み込むことはできません。記録を元に戻すためには、バックアップの書き出しもしておいてください。</dd>
-
-            <dt>端末を変えたとき、記録は引き継がれますか？</dt>
-            <dd>自動では引き継がれません。記録は端末とブラウザごとに分かれているため、スマホで記録した分はパソコンでは見えず、その逆も同じです。移すときは、元の端末で「記録を書き出す」からファイルを作り、新しい端末で「記録を読み込む」からそのファイルを選んでください。種目リストも一緒に移ります。両方の端末で記録していた分も、読み込むことで合流し、同じ記録は重複しません。</dd>
-
-            <dt>ホーム画面に追加するにはどうしますか？</dt>
-            <dd>iPhoneはSafariの共有ボタンから「ホーム画面に追加」、AndroidはChromeのメニューから「ホーム画面に追加」または「アプリをインストール」を選んでください。アイコンをタップするだけで開けるようになります。なお、ブラウザで開いた場合とホーム画面から開いた場合で記録が分かれてしまうことがあるため、記録を始める前に追加しておくのがおすすめです。すでに記録がある場合は、先に書き出して、ホーム画面から開いたあとに読み込んでください。</dd>
-          </dl>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-1">
+              <span class="help-q-text">記録はどこに保存されますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-1" hidden>
+              <p>この端末のブラウザの中に保存されます。アカウント登録は不要で、記録が外に送られることはありません。ただし、端末やブラウザが変わると記録は引き継がれません。また、ブラウザのデータを消すと記録も消えるため、ときどきバックアップしておくのがおすすめです。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-2">
+              <span class="help-q-text">プライベートタブで開くとどうなりますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-2" hidden>
+              <p>プライベートタブ（シークレットモード）では、タブを閉じた時点で記録が消えてしまいます。いつものタブで開くか、下の方法でホーム画面に追加してから使ってください。消える可能性があるときは、画面の上に注意が表示されます。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-3">
+              <span class="help-q-text">種目はどうやって追加しますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-3" hidden>
+              <p>最初は種目が入っていません。「種目を追加」を押し、候補の中からやる種目だけ追加してください。候補の検索欄に「ベンチ」と入力すると、部位を問わずベンチプレスなどの候補に絞り込めます。「べんち」のようなひらがなや、「チンニング」（懸垂）のような別の呼び方でも見つかります。検索結果から別の部位の種目を追加すると、部位も自動で切り替わります。種目名は候補から選ぶ形なので、手入力はできません。よく使う種目はリストの上に表示されます。追加した種目を外しても、過去の記録は消えません。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-4">
+              <span class="help-q-text">候補にない種目はどうすればいいですか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-4" hidden>
+              <p>候補にない種目は追加できません。まず、別の呼び方や短い言葉で検索してみてください。たとえば「腹筋ローラー」は「アブローラー」、「斜め懸垂」は「インバーテッドロウ」で見つかります。それでも見つからない種目は記録できないため、近い種目名で代わりに記録すると、その種目の記録と混ざってしまう点に注意してください。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-5">
+              <span class="help-q-text">右だけ・左だけでやる種目はどう記録しますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-5" hidden>
+              <p>ワンハンドローなど片側ずつ行う種目を選ぶと、「右／左」の選択が表示されます。やる側を選んでから記録してください。前回の記録や自己ベスト、前回の合計回数も、右と左で別々に表示されます。2回目以降は、前回やった側が自動で選ばれます。側を切り替えると、その側の前回の重量・回数が入力欄に入ります。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-6">
+              <span class="help-q-text">自重の種目はどう記録しますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-6" hidden>
+              <p>腕立て伏せや懸垂などを選ぶと、重量欄が自動で「自重」になるので、回数だけ入れて記録してください。それ以外の種目でも、重量欄の横の「自重にする」を押せば切り替えられます。ベルトなどで加重したときは「重量を入力」を押して、重量を入れてください。自重の記録は1RMの対象にはなりません。合計回数が多い日が必ず強いわけではないため、自重については自己ベストも推移グラフも表示せず、前回やった日の合計回数だけを表示します。ここでいう前回は、記録画面で選んでいる日より前に最後にその種目をやった日で、その日のメインセットの合計回数です。W-upは合計に入りません。片側種目は右と左で別々に集計されます。ベルトなどで加重したセットは、重量を使う種目と同じく推定1RMの自己ベストと推移が表示されます。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-7">
+              <span class="help-q-text">プランクなど、時間で測る種目はどう記録しますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-7" hidden>
+              <p>プランクやファーマーズウォークなどを選ぶと、回数欄が「時間 (秒)」に変わります。やった秒数を入れて記録してください。ファーマーズウォークのように重量を扱う種目は、重量欄にも入力します。自己ベストと推移は最長時間で表示され、過去の記録の日計でも秒数は分けて集計されます。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-8">
+              <span class="help-q-text">前回の記録と、重量・回数の自動入力はどうなっていますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-8" hidden>
+              <p>種目を選ぶと、「前回の記録」に前回やった日のセットが表示され、重量・回数も入力欄に自動で入ります。そのまま記録しても、数字を変えてから記録してもかまいません。セットを記録したあとも同じ重量・回数が入力欄に残るので、次のセットを続けて記録しやすくなっています。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-9">
+              <span class="help-q-text">ウォーミングアップ（W-up）はどう記録しますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-9" hidden>
+              <p>記録する前に「ウォーミングアップ（W-up）として記録」にチェックを入れてください。W-upのセットは前回の記録や過去の記録には表示され、日計にも含まれますが、自己ベスト・推移・前回の合計回数の対象にはなりません。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-10">
+              <span class="help-q-text">レストタイマーはどう使いますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-10" hidden>
+              <p>今日のセットを記録すると、タイマーが自動で0から始まります。「ストップ」で一時停止、「スタート」で再開、「リセット」で0に戻ります。音やバイブでの通知はないため、画面で経過時間を確認してください。過去の日付に記録したときは、タイマーは始まりません。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-11">
+              <span class="help-q-text">自己ベスト・推定1RM・前回の合計回数・日計はどう計算されますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-11" hidden>
+              <p>推定1RMは「重量 ×（1 ＋ 回数 ÷ 30）」で計算した目安で、実際にその重量が挙がるとは限りません。重量を使うセットの自己ベストは推定1RMが一番高いメインセット、推移グラフは日ごとの最大推定1RMを表示します。時間で測る種目は最長時間の自己ベストと推移を表示します。自重セットについては自己ベストも推移グラフも表示せず、記録画面で選んでいる日より前に最後にやった日の、メインセットの合計回数だけを表示します。過去の記録の日計は、その日の「重量 × 回数」の合計に、自重の回数と時間種目の秒数を分けて表示したものです。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-12">
+              <span class="help-q-text">筋トレの場所はどう入力しますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-12" hidden>
+              <p>自由に入力でき、空欄のままでも記録できます。一度使った場所は、欄の下にボタンとして表示されるので、タップして選べます。選んでいる場所をもう一度タップすると、空欄に戻ります。その日にすでに場所のある記録がある場合は、その場所が自動で入ります。欄を空欄のまま記録しても、その日の場所で記録されます。入力した場所は、過去の記録の種目名の横に表示されます。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-13">
+              <span class="help-q-text">記録を直したいときや、過去の日付に入れたいときは？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-13" hidden>
+              <p>過去の記録は月ごとにまとまっていて、最初は今月だけ開いた状態で表示されます（今月に記録がないときは、直近に記録のある月が開きます）。月や日をタップすると開閉できます。セットをタップすると、重量・回数・日付などをその場で直せます。入れ忘れた分は、記録画面の日付を過去の日付に変えてから記録してください。セットを消すときは、過去の記録でそのセットの横にある「削除」を押してください。確認なしにすぐ消え、元には戻せないため注意してください。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-14">
+              <span class="help-q-text">バックアップはどうやりますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-14" hidden>
+              <p>このページの下にある「記録のバックアップ」から「記録を書き出す」を押すと、記録と種目リストのコピーがファイルとして保存されます。月に1回くらいが目安で、30日以上たつと画面の上に知らせが出ます。スマホの買い替えや別の端末へ移すときは、「記録を読み込む」からそのファイルを選んでください。今の記録に追加され、同じ記録が重複することはありません。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-15">
+              <span class="help-q-text">CSVで書き出すにはどうしますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-15" hidden>
+              <p>「記録のバックアップ」にある「CSVで書き出す」を押すと、すべての記録が1セット1行のCSVファイルとして保存されます。列は日付、場所、部位、種目、左右、重量（kg）、自重かどうか、回数または秒数、ウォーミングアップかどうかです。Excelで開いても文字化けしない形で書き出します。自重のセットは重量の欄が空欄になり、「自重かどうか」が「はい」になります。プランクなど時間で測る種目は、「回数または秒数」の欄に秒数が入ります。CSVはExcelやPythonで分析するためのもので、アプリに読み込むことはできません。記録を元に戻すためには、バックアップの書き出しもしておいてください。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-16">
+              <span class="help-q-text">端末を変えたとき、記録は引き継がれますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-16" hidden>
+              <p>自動では引き継がれません。記録は端末とブラウザごとに分かれているため、スマホで記録した分はパソコンでは見えず、その逆も同じです。移すときは、元の端末で「記録を書き出す」からファイルを作り、新しい端末で「記録を読み込む」からそのファイルを選んでください。種目リストも一緒に移ります。両方の端末で記録していた分も、読み込むことで合流し、同じ記録は重複しません。</p>
+            </div>
+          </div>
+          <div class="help-item">
+            <button type="button" class="help-q" aria-expanded="false" aria-controls="help-a-17">
+              <span class="help-q-text">ホーム画面に追加するにはどうしますか？</span>
+              <span class="help-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="help-a" id="help-a-17" hidden>
+              <p>iPhoneはSafariの共有ボタンから「ホーム画面に追加」、AndroidはChromeのメニューから「ホーム画面に追加」または「アプリをインストール」を選んでください。アイコンをタップするだけで開けるようになります。なお、ブラウザで開いた場合とホーム画面から開いた場合で記録が分かれてしまうことがあるため、記録を始める前に追加しておくのがおすすめです。すでに記録がある場合は、先に書き出して、ホーム画面から開いたあとに読み込んでください。</p>
+            </div>
+          </div>
         </div>
       </details>
     </main>
@@ -2984,6 +3113,30 @@
         renderHomeHint();
         renderTimer();
         renderAll();
+      })();
+    </script>
+    <script>
+      // 使い方：質問をタップすると、その回答だけが開く。もう一度タップすると閉じる。
+      (function () {
+        "use strict";
+        var items = document.querySelectorAll(".help-item");
+        items.forEach(function (item) {
+          var btn = item.querySelector(".help-q");
+          var panel = item.querySelector(".help-a");
+          btn.addEventListener("click", function () {
+            var willOpen = panel.hidden;
+            items.forEach(function (other) {
+              other.classList.remove("open");
+              other.querySelector(".help-q").setAttribute("aria-expanded", "false");
+              other.querySelector(".help-a").hidden = true;
+            });
+            if (willOpen) {
+              item.classList.add("open");
+              btn.setAttribute("aria-expanded", "true");
+              panel.hidden = false;
+            }
+          });
+        });
       })();
     </script>
   </body>
